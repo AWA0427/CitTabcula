@@ -42,7 +42,7 @@ export const useSettingsStore = create<SettingsState>()(
     (set) => ({
       ...APPEARANCE_DEFAULTS,
       apiBase: 'https://api.deepseek.com',
-      model: 'deepseek-chat',
+      model: '',
       temperature: 0.2,
       setMode: (mode) => set({ mode }),
       setAccent: (accent) => set({ accent }),
@@ -58,7 +58,7 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'evidenceflow-settings',
-      version: 2,
+      version: 3,
       migrate: (persisted) => {
         const state = persisted as Partial<SettingsState>;
         // v1 的默认是朱砂/系统色；升级到 Material 3 绿色默认值
@@ -66,6 +66,8 @@ export const useSettingsStore = create<SettingsState>()(
         if (!state.mode || state.mode === 'system') state.mode = 'light';
         if (!state.customBg || state.customBg === '#f3efe6') state.customBg = '#f7fbf3';
         if (!state.customSurface || state.customSurface === '#fffdf8') state.customSurface = '#ffffff';
+        // v3：模型名跟随服务端，清除旧的写死默认值（其余字段原样保留）
+        if (state.model === 'deepseek-chat') state.model = '';
         return state as SettingsState;
       },
       partialize: (state) => ({

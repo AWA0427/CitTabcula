@@ -78,7 +78,7 @@ export const useAnalysisStore = create<AnalysisState>()(
             {
               ...input,
               baseUrl: settings.apiBase,
-              model: settings.model,
+              model: settings.model || undefined,
             } as AnalyzeRequest,
             {
               onEvent: (event) => {

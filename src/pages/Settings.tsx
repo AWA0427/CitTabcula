@@ -122,7 +122,7 @@ export function Settings() {
                     body: JSON.stringify({
                       clientKey: keyInput.trim() || undefined,
                       baseUrl: settings.apiBase,
-                      model: settings.model,
+                      model: settings.model || undefined,
                     }),
                   });
                   const json = (await response.json()) as { ok: boolean; latency?: number; error?: string; reply?: string; model?: string };
@@ -179,7 +179,7 @@ function ApiSection({
   onClear: () => void;
 }) {
   const settings = useSettingsStore();
-  const serverReady = Boolean(config?.hasServerKey);
+  const serverReady = Boolean(config && !config.demoMode);
   const clientKeyAllowed = config?.allowClientKey !== false;
   const sessionKeyReady = clientKeyAllowed && savedKey;
   const keyReady = serverReady || sessionKeyReady;
@@ -213,7 +213,7 @@ function ApiSection({
                 onChange={(event) => settings.setApiBase(event.target.value)}
                 placeholder="https://api.deepseek.com"
               />
-              <p className="field-hint mt-1">DeepSeek 官方地址不带 /v1；OpenAI 兼容网关通常带 /v1</p>
+              <p className="field-hint mt-1">服务端只接受白名单地址，客户端传入的 baseUrl 会被忽略</p>
             </div>
             <div>
               <label className="field-label" htmlFor="api-model">Model</label>
@@ -222,9 +222,9 @@ function ApiSection({
                 className="input mono text-[11px]"
                 value={settings.model}
                 onChange={(event) => settings.setModel(event.target.value)}
-                placeholder="deepseek-chat"
+                placeholder="留空则跟随服务端配置"
               />
-              <p className="field-hint mt-1">换模型不会改变证据校验逻辑，只改变抽取与解释质量</p>
+              <p className="field-hint mt-1">留空即使用服务端配置的模型；换模型不改变证据校验逻辑，只改变抽取与解释质量</p>
             </div>
           </div>
 
@@ -613,7 +613,7 @@ function DataSection({ history, clearHistory }: { history: ReturnType<typeof use
           </div>
         </div>
         <p className="mt-3 text-[11px] leading-6 text-[var(--muted)]">
-          证析默认不建账号、不上传历史到服务器分析结果保存在当前浏览器的 localStorage，临时 API Key 只存在 sessionStorage
+          CitTabcula 默认不建账号、不上传历史到服务器分析结果保存在当前浏览器的 localStorage，临时 API Key 只存在 sessionStorage
         </p>
 
         <div className="mt-4 grid gap-2 sm:grid-cols-3">

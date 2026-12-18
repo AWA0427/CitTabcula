@@ -117,6 +117,35 @@ export interface ActionItem {
   claimId?: string;
 }
 
+/** 质疑官（Red Team）针对分析结论给出的单条质疑 */
+export interface CriticIssue {
+  id: string;
+  /** 关联的 claim id；无法关联到具体 claim 时为 null */
+  claimId: string | null;
+  severity: 'high' | 'medium' | 'low';
+  type: string;
+  /** 质疑官对这条质疑的把握，0-1 小数 */
+  confidence: number;
+  note: string;
+}
+
+/** 证据修复回路的一次尝试记录（回原文重新定位 / 重抽取 / 复算） */
+export interface RepairAttempt {
+  id: string;
+  claimId: string;
+  /** 第几轮修复，当前每条主张只修 1 轮 */
+  round: number;
+  /** 修复前的展示值，例如「5 亿元」 */
+  before: string;
+  /** 修复后的展示值；修复失败时为空字符串 */
+  after: string;
+  action: 'search' | 'reextract' | 'recalc';
+  outcome: 'fixed' | 'failed' | 'partial';
+  /** 新引用在原文中的位置 */
+  foundAt?: { docId: string; start: number; end: number };
+  durationMs: number;
+}
+
 export interface BenchmarkDoc {
   id: string;
   title: string;
@@ -209,6 +238,10 @@ export interface AnalysisResult {
   actions: ActionItem[];
   claims: Claim[];
   evidence: Evidence[];
+  /** 质疑官给出的质疑列表；无 Key / 降级时由被拦截主张构造 */
+  critics?: CriticIssue[];
+  /** 证据修复回路的尝试记录；demo / local 模式为空数组 */
+  repairs?: RepairAttempt[];
   benchmarks: RetrievedBenchmark[];
   agentSteps: AgentStep[];
   safety: SafetyReport;
@@ -293,7 +326,10 @@ export type StreamEvent =
   | { type: 'stage'; step: AgentStep }
   | { type: 'tool'; stepId: string; tool: ToolCall }
   | { type: 'token'; text: string }
+  | { type: 'critic'; data: { critics: CriticIssue[] } }
+  | { type: 'repair'; data: RepairAttempt }
   | { type: 'result'; data: AnalysisResult }
   | { type: 'citation'; citation: ChatCitation }
+  | { type: 'heartbeat' }
   | { type: 'done' }
   | { type: 'error'; message: string };

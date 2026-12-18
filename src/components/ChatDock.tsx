@@ -158,7 +158,7 @@ export function ChatDock({ analysis, onCitation }: ChatDockProps) {
           analysisId: analysis.id,
           analysis,
           history: messages.slice(-6).map((message) => ({ role: message.role, content: message.content })),
-          model: settings.model,
+          model: settings.model || undefined,
         },
         {
           onEvent: (event) => {

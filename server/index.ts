@@ -23,7 +23,6 @@ import {
   clearSessionCookie,
   createSession,
   currentUser,
-  demoAccountHint,
   destroySession,
   registerUser,
   verifyUser,
@@ -41,6 +40,7 @@ const isProduction = process.env.NODE_ENV === 'production';
 
 const app = express();
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 app.use(express.json({ limit: '2mb' }));
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -81,9 +81,21 @@ function initSSE(res: Response): void {
   res.setHeader('Connection', 'keep-alive');
   res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders();
+  const timer = setInterval(() => {
+    if (!res.writableEnded) sendEvent(res, { type: 'heartbeat' });
+  }, 15_000);
+  timer.unref?.();
+  heartbeatTimers.set(res, timer);
 }
 
+const heartbeatTimers = new WeakMap<Response, ReturnType<typeof setInterval>>();
+
 function endSSE(res: Response): void {
+  const timer = heartbeatTimers.get(res);
+  if (timer) {
+    clearInterval(timer);
+    heartbeatTimers.delete(res);
+  }
   if (!res.writableEnded) res.end();
 }
 
@@ -92,7 +104,6 @@ app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
     time: new Date().toISOString(),
-    hasServerKey,
     demoMode: process.env.DEMO_MODE !== 'false' || !hasServerKey,
     model: process.env.DEEPSEEK_MODEL || 'deepseek-chat',
     uptime: Math.round(process.uptime()),
@@ -102,20 +113,20 @@ app.get('/api/health', (_req, res) => {
 app.get('/api/config', (_req, res) => {
   const hasServerKey = Boolean(process.env.DEEPSEEK_API_KEY?.trim());
   const allowClientKey = process.env.ALLOW_CLIENT_KEY !== 'false';
+  const hasVision = Boolean(process.env.VISION_API_KEY?.trim());
+  const llmReady = hasServerKey || allowClientKey;
   res.json({
-    demoMode: process.env.DEMO_MODE !== 'false' || !hasServerKey,
+    demoMode: process.env.DEMO_MODE !== 'false' || !llmReady,
     allowClientKey,
-    hasServerKey,
     model: process.env.DEEPSEEK_MODEL || 'deepseek-chat',
-    baseUrl: process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com',
-    visionEnabled: Boolean(process.env.VISION_API_KEY?.trim()),
-    authRequired: authRequired(),
-    demoAccount: demoAccountHint(),
     capabilities: {
       streaming: true,
       functionCalling: true,
+      llm: llmReady,
       rag: true,
-      vision: Boolean(process.env.VISION_API_KEY?.trim()),
+      vision: hasVision,
+      critic: llmReady,
+      repair: llmReady,
     },
   });
 });
@@ -168,7 +179,6 @@ app.post('/api/test-key', rateLimit, async (req: Request, res: Response) => {
   const body = req.body as { clientKey?: string; baseUrl?: string; model?: string };
   const config = resolveLLMConfig({
     clientKey: typeof body.clientKey === 'string' ? body.clientKey : undefined,
-    baseUrl: typeof body.baseUrl === 'string' ? body.baseUrl : undefined,
     model: typeof body.model === 'string' ? body.model : undefined,
   });
   if (!config) {
@@ -251,7 +261,6 @@ app.post('/api/analyze', rateLimit, async (req: Request, res: Response) => {
     } else {
       const config = resolveLLMConfig({
         clientKey: typeof body.clientKey === 'string' ? body.clientKey : undefined,
-        baseUrl: typeof body.baseUrl === 'string' ? body.baseUrl : undefined,
         model: typeof body.model === 'string' ? body.model : undefined,
       });
 
@@ -270,6 +279,12 @@ app.post('/api/analyze', rateLimit, async (req: Request, res: Response) => {
           result = await runLiveAnalysis(body as AnalyzeRequest, config, {
             onStep: (step) => {
               if (!closed) sendEvent(res, { type: 'stage', step });
+            },
+            onCritic: (critics) => {
+              if (!closed) sendEvent(res, { type: 'critic', data: { critics } });
+            },
+            onRepair: (repair) => {
+              if (!closed) sendEvent(res, { type: 'repair', data: repair });
             },
           });
         } catch (error) {

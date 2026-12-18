@@ -15,10 +15,12 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
+import type { ApiConfigResponse } from '@shared/types';
 import { Logo } from './Logo';
 import { useAnalysisStore } from '../store/analysis';
 import { useSettingsStore } from '../store/settings';
 import { useAuthStore } from '../store/auth';
+import { CLIENT_KEY_CHANGED_EVENT, fetchConfig, getClientKey } from '../lib/api';
 import { cn, relativeTime } from '../lib/format';
 
 const NAV = [
@@ -26,6 +28,38 @@ const NAV = [
   { to: '/settings', label: '设置', icon: Settings, hint: '外观 / API / 隐私' },
   { to: '/about', label: '关于', icon: Info, hint: '为什么做 / 怎么工作' },
 ];
+
+/** 顶栏常驻徽标：根据服务端配置 + 客户端 Key 判断当前是否走真实模型 */
+function ModelModeBadge() {
+  const [config, setConfig] = useState<ApiConfigResponse | null>(null);
+  const [clientKey, setClientKey] = useState(() => getClientKey());
+
+  useEffect(() => {
+    void fetchConfig().then(setConfig).catch(() => setConfig(null));
+    const syncKey = () => setClientKey(getClientKey());
+    window.addEventListener(CLIENT_KEY_CHANGED_EVENT, syncKey);
+    return () => window.removeEventListener(CLIENT_KEY_CHANGED_EVENT, syncKey);
+  }, []);
+
+  const hasClientKey = Boolean(clientKey) && config?.allowClientKey !== false;
+  const serverReady = Boolean(config) && config?.demoMode === false;
+  const realModel = hasClientKey || serverReady;
+
+  return (
+    <span
+      className={cn('chip', realModel ? 'chip-verified' : 'chip-warning')}
+      title={
+        hasClientKey
+          ? '当前会话 Key 已配置，使用真实模型'
+          : serverReady
+            ? '服务端已配置 Key，使用真实模型'
+            : '本地启发式模式，未调用模型'
+      }
+    >
+      <span className="status-dot" /> {realModel ? '真实模型' : '本地模式'}
+    </span>
+  );
+}
 
 export function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -186,6 +220,7 @@ export function AppShell() {
           </div>
 
           <div className="flex items-center gap-1.5">
+            <ModelModeBadge />
             <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/app?new=1')}>
               <Plus className="h-3.5 w-3.5" /> 新建分析
             </button>

@@ -9,17 +9,27 @@ import type {
   Claim,
   ClaimInput,
   ClaimStatus,
+  CriticIssue,
   Evidence,
   Insight,
   KPI,
+  RepairAttempt,
   RetrievedBenchmark,
   SourceDoc,
   ToolCall,
 } from '../../shared/types';
 import { buildDemoRun, getDemoCase } from './demo';
 import { callChatJSON, type LLMConfig } from './llm';
-import { EXTRACTION_SYSTEM, SYNTHESIS_SYSTEM, extractionUserPrompt, synthesisUserPrompt } from './prompts';
+import {
+  CRITIC_SYSTEM,
+  EXTRACTION_SYSTEM,
+  SYNTHESIS_SYSTEM,
+  criticUserPrompt,
+  extractionUserPrompt,
+  synthesisUserPrompt,
+} from './prompts';
 import { searchBenchmarks } from './rag';
+import { runRepairLoop } from './repair';
 import { buildSafetyReport, detectPromptInjection, redactPII, summaryLeaksBlockedClaims, wrapUntrustedData } from './safety';
 import {
   average,
@@ -43,6 +53,107 @@ import {
 export interface AnalysisHooks {
   onStep?: (step: AgentStep) => void;
   onToken?: (text: string) => void;
+  onCritic?: (critics: CriticIssue[]) => void;
+  onRepair?: (repair: RepairAttempt) => void;
+}
+
+const CRITIC_SEVERITIES: ReadonlyArray<CriticIssue['severity']> = ['high', 'medium', 'low'];
+const MAX_CRITICS = 6;
+
+const MAX_DEMO_REPAIRS = 3;
+
+/**
+ * 演示 / 本地模式的修复记录：不调用模型，诚实记为「未能自动修复」（outcome = 'failed'），不伪造 fixed
+ * 对未通过校验的主张（最多 3 条）各生成一条失败尝试，供前端质疑室展示「证据修复记录」区块
+ */
+function failedRepairsFromBlockedClaims(claims: Claim[]): RepairAttempt[] {
+  const startedAt = now();
+  const blocked = claims.filter((claim) => claim.status !== 'verified').slice(0, MAX_DEMO_REPAIRS);
+  return blocked.map((claim, index) => ({
+    id: `repair-${index + 1}`,
+    claimId: claim.id,
+    round: 1,
+    before: claim.displayValue || truncate(claim.quote, 24),
+    after: '',
+    action: 'reextract',
+    outcome: 'failed',
+    durationMs: Math.max(0, Math.round(now() - startedAt)),
+  }));
+}
+
+/** 规则兜底：由未通过数值校验的主张（blocked claims）的 criticNote 构造质疑 */
+function criticsFromBlockedClaims(claims: Claim[]): CriticIssue[] {
+  const blocked = claims.filter((claim) => claim.status !== 'verified').slice(0, MAX_CRITICS);
+  return blocked.map((claim, index) => {
+    const unsupported = claim.status === 'unsupported' || claim.status === 'conflict';
+    return {
+      id: `critic-${index + 1}`,
+      claimId: claim.id,
+      severity: unsupported ? 'high' : 'medium',
+      type: claim.status === 'conflict' ? 'overclaim' : 'unsupported',
+      // 确定性校验的结论较硬：引用不存在给高把握，数值/公式待复核给中等把握
+      confidence: unsupported ? 0.9 : 0.6,
+      note:
+        claim.criticNote ||
+        (unsupported
+          ? '原文中未找到可逐字核对的引用，已拦截'
+          : '引文存在，但数值或公式无法在原文中完整复核，需补充凭证'),
+    };
+  });
+}
+
+/**
+ * 解析并清洗质疑官（真 LLM）返回的 issues：
+ * 最多 6 条；claimId 不在 claims 里置 null；severity 仅接受 high/medium/low；
+ * confidence 夹到 [0,1]（缺省 0.6）；note 为空或非法的条目丢弃；id 重新编号为 critic-1..
+ * 返回 null 表示响应结构不合法（没有 issues 数组），调用方应走规则兜底
+ */
+function normalizeCriticIssues(payload: unknown, validClaimIds: Set<string>): CriticIssue[] | null {
+  if (!payload || typeof payload !== 'object') return null;
+  const rawList = Array.isArray(payload)
+    ? payload
+    : Array.isArray((payload as { issues?: unknown }).issues)
+      ? ((payload as { issues: unknown[] }).issues)
+      : null;
+  if (!rawList) return null;
+
+  const critics: CriticIssue[] = [];
+  for (const item of rawList) {
+    if (critics.length >= MAX_CRITICS) break;
+    if (!item || typeof item !== 'object') continue;
+    const record = item as Record<string, unknown>;
+
+    const note = typeof record.note === 'string' ? record.note.trim() : '';
+    if (!note) continue;
+
+    const rawClaimId = typeof record.claimId === 'string' ? record.claimId.trim() : '';
+    const claimId = rawClaimId && validClaimIds.has(rawClaimId) ? rawClaimId : null;
+
+    const severity =
+      typeof record.severity === 'string' && (CRITIC_SEVERITIES as readonly string[]).includes(record.severity)
+        ? (record.severity as CriticIssue['severity'])
+        : 'medium';
+
+    const rawConfidence =
+      typeof record.confidence === 'number'
+        ? record.confidence
+        : typeof record.confidence === 'string' && record.confidence.trim() !== ''
+          ? Number(record.confidence)
+          : Number.NaN;
+    const confidence = Number.isFinite(rawConfidence) ? Math.min(1, Math.max(0, rawConfidence)) : 0.6;
+
+    const type = typeof record.type === 'string' && record.type.trim() ? record.type.trim().slice(0, 40) : 'unsupported';
+
+    critics.push({
+      id: `critic-${critics.length + 1}`,
+      claimId,
+      severity,
+      type,
+      confidence,
+      note: note.slice(0, 300),
+    });
+  }
+  return critics;
 }
 
 function now(): number {
@@ -435,6 +546,8 @@ function finalizeResult(params: {
   actions: ActionItem[];
   benchmarks: RetrievedBenchmark[];
   steps: AgentStep[];
+  critics?: CriticIssue[];
+  repairs?: RepairAttempt[];
   mode: 'live' | 'demo' | 'local';
   model: string;
   aiCalls?: AiCallLog[];
@@ -490,6 +603,8 @@ function finalizeResult(params: {
     actions: params.actions,
     claims: params.claims,
     evidence: params.evidence,
+    critics: params.critics ?? [],
+    repairs: params.repairs ?? [],
     benchmarks: params.benchmarks,
     agentSteps: params.steps,
     safety,
@@ -625,6 +740,10 @@ export async function runDemoAnalysis(caseId: string, hooks: AnalysisHooks = {})
 
   await sleep(120);
   const blocked = run.claims.filter((claim) => claim.status !== 'verified');
+  // 示例模式不调用真 LLM：用未通过校验主张的 criticNote 构造质疑，保证无 Key 也有内容
+  const critics = criticsFromBlockedClaims(run.claims);
+  // 无 Key 不调模型：修复记录诚实记为「未能自动修复」，不伪造 fixed 结果
+  const repairs = failedRepairsFromBlockedClaims(run.claims);
   const criticStep = step({
     order: 7,
     stage: 'critic',
@@ -641,6 +760,7 @@ export async function runDemoAnalysis(caseId: string, hooks: AnalysisHooks = {})
       }),
     ],
   });
+  hooks.onCritic?.(critics);
   hooks.onStep?.(criticStep);
 
   await sleep(100);
@@ -676,6 +796,8 @@ export async function runDemoAnalysis(caseId: string, hooks: AnalysisHooks = {})
     actions: run.actions,
     benchmarks,
     steps: [planStep, parseStep, extractStep, verifyStep, retrieveStep, analyzeStep, criticStep, guardStep],
+    critics,
+    repairs,
     mode: 'demo',
     model: 'EvidenceFlow Demo Engine',
     startedAt,
@@ -700,6 +822,35 @@ interface ExtractionResponse {
   claims?: ExtractedClaim[];
 }
 
+/** 从一句话中挑选经营指标数值：优先带单位/百分号的数字，跳过 4 位年份与日期 */
+function pickMetricNumber(sentence: string): { value: number; display: string } | null {
+  const pattern = /([-+]?\d[\d,，]*(?:\.\d+)?)\s*(%|万|亿|元|ms|s|分钟|个|条|点|倍)?/g;
+  const candidates: Array<{ value: number; raw: string; unit: string; display: string; after: string }> = [];
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(sentence))) {
+    const raw = match[1];
+    const value = Number(raw.replace(/[,，]/g, ''));
+    if (!Number.isFinite(value)) continue;
+    const unit = match[2] ?? '';
+    candidates.push({
+      value,
+      raw,
+      unit,
+      display: `${raw}${unit ? ` ${unit}` : ''}`,
+      after: sentence.charAt(pattern.lastIndex),
+    });
+  }
+  const withUnit = candidates.find((candidate) => candidate.unit);
+  if (withUnit) return { value: withUnit.value, display: withUnit.display };
+  const bare = candidates.find((candidate) => {
+    const digits = candidate.raw.replace(/[,，]/g, '');
+    const looksLikeYear = /^\d{4}$/.test(digits) && candidate.value >= 1900 && candidate.value <= 2100;
+    const looksLikeDate = /[年日月/-]/.test(candidate.after);
+    return !looksLikeYear && !looksLikeDate;
+  });
+  return bare ? { value: bare.value, display: bare.display } : null;
+}
+
 /** 无 Key / 模型失败时的启发式抽取：只抓「一句话里同时有指标词和数字」的片段 */
 export function heuristicExtract(text: string): ExtractedClaim[] {
   const sentences = text
@@ -709,18 +860,16 @@ export function heuristicExtract(text: string): ExtractedClaim[] {
 
   const claims: ExtractedClaim[] = [];
   for (const sentence of sentences) {
-    const number = parseNumber(sentence);
-    if (number === null) continue;
-    // 避免把年份、日期当成经营指标
-    if (/^20\d{2}[-年]/.test(sentence.trim()) && !/(?:GMV|营收|增长|下降|率|元|万)/.test(sentence)) continue;
+    const picked = pickMetricNumber(sentence);
+    if (!picked) continue;
     const metricMatch = sentence.match(
       /([\u4e00-\u9fa5A-Za-z0-9（）()·/]{2,24}?)(?:为|是|达到|完成|录得|降至|提升至|增长|下降|环比|同比|：|:)\s*[-+]?[\d,，.]+\s*(?:%|万|亿|元|ms|s|分钟|个|条|点|倍)?/,
     );
     const metric = (metricMatch?.[1] ?? sentence.slice(0, 16)).replace(/[，；：]/g, '').trim();
     claims.push({
       metric,
-      value: number,
-      displayValue: sentence.match(/[-+]?[\d,，.]+\s*(?:%|万|亿|元|ms|s|分钟|个|条|点|倍)?/)?.[0]?.trim() ?? String(number),
+      value: picked.value,
+      displayValue: picked.display,
       quote: sentence,
       category: '自动抽取',
       formula: null,
@@ -1041,6 +1190,9 @@ export async function runLiveAnalysis(
   });
   hooks.onStep?.(analyzeStep);
 
+  const summary = synthesis.summary || fallback.summary;
+  const effectiveInsights = insights.length > 0 ? insights : fallback.insights;
+
   const criticStart = now();
   const blocked = claims.filter((claim) => claim.status !== 'verified');
   for (const claim of blocked) {
@@ -1051,26 +1203,130 @@ export async function runLiveAnalysis(
           : '引文存在，但数值或公式无法在原文中完整复核，需补充凭证';
     }
   }
+
+  // 真 LLM 质疑官（Red Team）：独立于生成角色，针对高管摘要与洞察发起对抗质疑
+  let critics: CriticIssue[] = [];
+  let criticFromLLM = false;
+  try {
+    const criticPayload = await callChatJSON<unknown>(config, {
+      system: CRITIC_SYSTEM,
+      user: criticUserPrompt(summary, effectiveInsights),
+    });
+    const parsed = normalizeCriticIssues(criticPayload, validClaimIds);
+    if (parsed === null) {
+      throw new Error('质疑官返回格式无法解析');
+    }
+    critics = parsed;
+    criticFromLLM = true;
+  } catch {
+    // 质疑官调用失败：降级为规则质疑，用未通过校验主张的 criticNote 兜底
+    critics = criticsFromBlockedClaims(claims);
+    criticFromLLM = false;
+  }
+  const criticMs = now() - criticStart;
+
   const criticStep = step({
     order: 7,
     stage: 'critic',
     title: '质疑官复核',
-    detail: `质疑官标记 ${blocked.length} 条主张，要求补充凭证或降级`,
-    durationMs: now() - criticStart,
+    detail: criticFromLLM
+      ? `真 LLM 质疑官（红队）复核完成：提出 ${critics.length} 条质疑${
+          blocked.length > 0 ? `；另有 ${blocked.length} 条主张未通过数值校验` : ''
+        }`
+      : `真 LLM 质疑官调用失败，已降级为规则质疑：由 ${blocked.length} 条未通过数值校验的主张生成 ${critics.length} 条质疑`,
+    durationMs: criticMs,
     tools: [
       tool({
         name: 'challenge_claims',
         label: '质疑官',
-        args: { rules: ['unsupported', 'overclaim', 'target_as_actual'] },
-        result: blocked.map((claim) => claim.metric).join('、') || '未发现高风险问题',
-        durationMs: now() - criticStart,
+        args: {
+          model: config.model,
+          source: criticFromLLM ? 'llm' : 'rule_fallback',
+          rules: ['unsupported', 'overclaim', 'causal', 'denominator', 'target_as_actual', 'outdated'],
+        },
+        result: criticFromLLM
+          ? `真 LLM 质疑 ${critics.length} 条${critics.length > 0 ? `：${critics.map((item) => item.type).join('、')}` : '（未提出新质疑）'}`
+          : `规则降级 ${critics.length} 条：${blocked.map((claim) => claim.metric).join('、') || '未发现高风险问题'}`,
+        durationMs: criticMs,
+        status: criticFromLLM ? 'success' : 'failed',
       }),
     ],
   });
+  hooks.onCritic?.(critics);
   hooks.onStep?.(criticStep);
 
-  const guardStep = step({
+  // 证据修复回路：质疑之后、发布闸门之前，对未通过校验的主张回原文重抽取并做确定性校验
+  const repairStart = now();
+  let repairs: RepairAttempt[] = [];
+  let fixedClaimIds: string[] = [];
+  try {
+    const repairOutcome = await runRepairLoop({
+      claims,
+      critics,
+      source,
+      config,
+      onAttempt: (attempt) => {
+        hooks.onRepair?.(attempt);
+      },
+    });
+    repairs = repairOutcome.repairs;
+    fixedClaimIds = repairOutcome.fixedClaimIds;
+
+    // 修复成功的主张：用修正后的 value / quote 重建证据与状态（重新走引文 + 数值 + 公式校验）
+    for (const claimId of fixedClaimIds) {
+      const claimIndex = claims.findIndex((claim) => claim.id === claimId);
+      if (claimIndex < 0) continue;
+      const rebuilt = buildEvidenceForClaim({ claim: claims[claimIndex], source, index: claimIndex });
+      claims[claimIndex] = rebuilt.claim;
+      const evidenceIndex = evidence.findIndex((item) => item.claimId === claimId);
+      if (evidenceIndex >= 0) evidence[evidenceIndex] = rebuilt.evidence;
+      else evidence.push(rebuilt.evidence);
+    }
+  } catch {
+    // 修复回路任何异常都不影响主流程：保留已收集到的记录，继续走发布闸门
+    repairs = repairs.slice();
+  }
+  const repairMs = now() - repairStart;
+
+  const fixedCount = repairs.filter((item) => item.outcome === 'fixed').length;
+  const verifiedAfterRepair = claims.filter((claim) => claim.status === 'verified').length;
+  const blockedAfterRepair = claims.length - verifiedAfterRepair;
+
+  const repairStep = step({
     order: 8,
+    stage: 'critic',
+    title: '证据修复回路',
+    detail:
+      repairs.length === 0
+        ? blocked.length === 0
+          ? '所有主张均已通过确定性校验，无需修复'
+          : '未挑选到可修复的主张'
+        : `真 LLM 回原文重抽取 ${repairs.length} 条主张：修正 ${fixedCount} 条，仍失败 ${repairs.length - fixedCount} 条${
+            blockedAfterRepair > 0 ? `；修复后仍有 ${blockedAfterRepair} 条主张待核实` : ''
+          }`,
+    durationMs: repairMs,
+    tools: [
+      tool({
+        name: 'repair_claims',
+        label: '证据修复',
+        args: { model: config.model, action: 'reextract', targets: repairs.length, maxRounds: 1 },
+        result:
+          repairs.length > 0
+            ? repairs
+                .map((item) =>
+                  item.outcome === 'fixed' ? `${item.claimId} ${item.before}→${item.after}` : `${item.claimId} 修复失败（保留 ${item.before}）`,
+                )
+                .join('；')
+            : '无需修复',
+        durationMs: repairMs,
+        status: repairs.length > 0 && repairs.every((item) => item.outcome === 'failed') ? 'failed' : 'success',
+      }),
+    ],
+  });
+  hooks.onStep?.(repairStep);
+
+  const guardStep = step({
+    order: 9,
     stage: 'guard',
     title: '发布闸门',
     detail: '检查数值一致性、引用覆盖、待核实主张与 PII；通过后才允许导出报告',
@@ -1080,14 +1336,13 @@ export async function runLiveAnalysis(
         name: 'publish_gate',
         label: '安全闸门',
         args: { requireCitation: true, blockUnsupported: true },
-        result: `${verifiedCount} 条可发布，${blocked.length} 条被拦截`,
+        result: `${verifiedAfterRepair} 条可发布，${blockedAfterRepair} 条被拦截`,
         durationMs: 19,
       }),
     ],
   });
   hooks.onStep?.(guardStep);
 
-  const summary = synthesis.summary || fallback.summary;
   // 如果模型摘要引用了未通过校验的数字，finalizeResult 会触发安全闸门并替换摘要
   return finalizeResult({
     title: request.title || extraction.title || sourceName,
@@ -1099,10 +1354,12 @@ export async function runLiveAnalysis(
     evidence,
     kpis: kpis.length > 0 ? kpis : fallback.kpis,
     charts: charts.length > 0 ? charts : fallback.charts,
-    insights: insights.length > 0 ? insights : fallback.insights,
+    insights: effectiveInsights,
     actions,
     benchmarks,
-    steps: [planStep, parseStep, extractStep, verifyStep, retrieveStep, analyzeStep, criticStep, guardStep],
+    steps: [planStep, parseStep, extractStep, verifyStep, retrieveStep, analyzeStep, criticStep, repairStep, guardStep],
+    critics,
+    repairs,
     mode: 'live',
     model: config.model,
     aiCalls,
@@ -1277,6 +1534,10 @@ export async function runLocalAnalysis(request: AnalyzeRequest, hooks: AnalysisH
   hooks.onStep?.(analyzeStep);
 
   const blocked = claims.filter((claim) => claim.status !== 'verified');
+  // 本地模式不调用真 LLM：用未通过校验主张的 criticNote 构造质疑，保证无 Key 也有内容
+  const critics = criticsFromBlockedClaims(claims);
+  // 本地模式不调模型：修复记录诚实记为「未能自动修复」，不伪造 fixed 结果
+  const repairs = failedRepairsFromBlockedClaims(claims);
   const criticStep = step({
     order: 7,
     stage: 'critic',
@@ -1293,6 +1554,7 @@ export async function runLocalAnalysis(request: AnalyzeRequest, hooks: AnalysisH
       }),
     ],
   });
+  hooks.onCritic?.(critics);
   hooks.onStep?.(criticStep);
 
   const guardStep = step({
@@ -1327,6 +1589,8 @@ export async function runLocalAnalysis(request: AnalyzeRequest, hooks: AnalysisH
     actions: [],
     benchmarks,
     steps: [planStep, parseStep, extractStep, verifyStep, retrieveStep, analyzeStep, criticStep, guardStep],
+    critics,
+    repairs,
     mode: 'local',
     model: 'Local Heuristic Engine（未配置 API）',
     startedAt,

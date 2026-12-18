@@ -8,9 +8,9 @@ export function About() {
     <div className="container-read py-8">
       <div className="mb-8">
         <div className="kicker">关于</div>
-        <h1 className="display-lg mt-4">关于证析</h1>
+        <h1 className="display-lg mt-4">关于 CitTabcula</h1>
         <p className="mt-4 max-w-2xl text-[13px] leading-7 text-[var(--muted)]">
-          证析是一个查经营数据的工具你把会议纪要、复盘或 CSV 放进来，它先找出数字和原文，再算公式、查行业基准，最后告诉你哪些结论能用、哪些缺证据
+          CitTabcula 是一个查经营数据的工具你把会议纪要、复盘或 CSV 放进来，它先找出数字和原文，再算公式、查行业基准，最后告诉你哪些结论能用、哪些缺证据
         </p>
       </div>
 
@@ -32,7 +32,7 @@ export function About() {
           ))}
         </div>
         <p className="mt-4 text-[12px] leading-6 text-[var(--ink-soft)]">
-          所以证析不直接让 AI 写报告，而是让它先交证据：原文、公式、状态没有证据的结论，不进摘要
+          所以 CitTabcula 不直接让 AI 写报告，而是让它先交证据：原文、公式、状态没有证据的结论，不进摘要
         </p>
       </section>
 
@@ -104,7 +104,7 @@ export function About() {
           </div>
         </div>
         <p className="mt-4 max-w-2xl text-[12px] leading-7 text-[var(--ink-soft)]">
-          AI 说的每个数字，都能点回原文。证析是一套面向经营复盘与决策会的可审计工作台：抽取、校验、检索、质疑、发布闸门各司其职。
+          AI 说的每个数字，都能点回原文。CitTabcula 是一套面向经营复盘与决策会的可审计工作台：抽取、校验、检索、质疑、发布闸门各司其职。
         </p>
         <dl className="mt-5 grid gap-3 sm:grid-cols-2">
           {[

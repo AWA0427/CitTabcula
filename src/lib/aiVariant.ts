@@ -31,8 +31,8 @@ export const AI_VARIANTS: Record<AiVariantKey, AiVariantMeta> = {
   SEED: {
     label: 'SEED',
     focus: 'Agent、RAG、多模态和安全',
-    note: '能力矩阵是界面模拟，后端未接的能力明确标记',
-    features: ['Agent 规划', '混合 RAG', 'OCR 模拟', 'MCP 模拟'],
+    note: '当前版本支持文本 / CSV 分析与证据溯源，多模态等能力在路线图',
+    features: ['文本 / CSV 分析', '证据溯源', '确定性校验', '多模态在路线图'],
     extra: 'capabilities',
   },
   GLM: {

@@ -7,7 +7,7 @@ import {
   growthRate,
   achievementRate,
 } from '../server/lib/text';
-import { evaluateArithmetic, verifyFormula } from '../server/lib/analysis';
+import { evaluateArithmetic, heuristicExtract, verifyFormula } from '../server/lib/analysis';
 
 describe('文本与数字工具', () => {
   it('精确/归一化定位引用', () => {
@@ -32,6 +32,17 @@ describe('文本与数字工具', () => {
   it('数值是否在文本中出现', () => {
     expect(numberAppearsInText(1840, 'Q3 全渠道 GMV 完成 1,840 万元')).toBe(true);
     expect(numberAppearsInText(115, 'Q3 全渠道 GMV 完成 1,840 万元')).toBe(false);
+    // 边界匹配：5 不能匹配到 15，也不能匹配到 5.2
+    expect(numberAppearsInText(5, 'Q3 全渠道 GMV 完成 15 亿元')).toBe(false);
+    expect(numberAppearsInText(5, '毛利率 5.2%')).toBe(false);
+    expect(numberAppearsInText(5, '全渠道 GMV 2026 达 5 亿')).toBe(true);
+  });
+
+  it('启发式抽取不把年份当指标数值', () => {
+    const claims = heuristicExtract('全渠道GMV 2026 达 5 亿。');
+    expect(claims.length).toBe(1);
+    expect(claims[0].value).toBe(5);
+    expect(claims[0].displayValue).toContain('5');
   });
 
   it('解析 CSV 并识别数值列', () => {

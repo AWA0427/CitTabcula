@@ -869,13 +869,40 @@ function EvidenceStat({ label, value, note, tone }: { label: string; value: numb
 }
 
 function CriticTab({ analysis, onEvidence }: { analysis: AnalysisResult; onEvidence: (id: string) => void }) {
+  const critics = analysis.critics ?? [];
+  const repairs = analysis.repairs ?? [];
   const blocked = analysis.claims.filter((claim) => claim.status !== 'verified');
   const [copied, setCopied] = useState(false);
 
+  const severityChip: Record<'high' | 'medium' | 'low', string> = {
+    high: 'chip chip-danger',
+    medium: 'chip chip-warning',
+    low: 'chip chip-verified',
+  };
+  const severityLabel: Record<'high' | 'medium' | 'low', string> = {
+    high: '高',
+    medium: '中',
+    low: '低',
+  };
+  const repairOutcome: Record<'fixed' | 'failed' | 'partial', { label: string; chip: string }> = {
+    fixed: { label: '已修正', chip: 'chip chip-verified' },
+    failed: { label: '未能自动修复', chip: 'chip chip-danger' },
+    partial: { label: '部分修复', chip: 'chip chip-warning' },
+  };
+  const repairActionLabel: Record<'search' | 'reextract' | 'recalc', string> = {
+    search: '回原文检索',
+    reextract: '重新抽取',
+    recalc: '公式复算',
+  };
+
   const copyIssues = () => {
-    const text = blocked
-      .map((claim) => `- [${claim.status}] ${claim.metric} ${claim.displayValue}\n  引用：${claim.quote}\n  质疑：${claim.criticNote ?? '未填写'}`)
-      .join('\n');
+    const text = critics.length
+      ? critics
+          .map((issue) => `- [${issue.severity}/${Math.round(issue.confidence * 100)}%] ${issue.type}：${issue.note}${issue.claimId ? `（claim: ${issue.claimId}）` : ''}`)
+          .join('\n')
+      : blocked
+          .map((claim) => `- [${claim.status}] ${claim.metric} ${claim.displayValue}\n  引用：${claim.quote}\n  质疑：${claim.criticNote ?? '未填写'}`)
+          .join('\n');
     navigator.clipboard.writeText(text).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
@@ -891,7 +918,7 @@ function CriticTab({ analysis, onEvidence }: { analysis: AnalysisResult; onEvide
               <div className="kicker">质疑官</div>
               <h2 className="mt-2 font-serif text-xl font-bold">先假设结论是错的</h2>
               <p className="mt-1 max-w-xl text-[11px] leading-6 text-[var(--muted)]">
-                质疑官不负责把报告写漂亮，只负责找：缺基期、分母不清、把目标当结果、因果过度下面是它拦下来的主张
+                质疑官不负责把报告写漂亮，只负责找：缺基期、分母不清、把目标当结果、因果过度。下面是它给出的质疑清单
               </p>
             </div>
             <button type="button" className="btn btn-ghost btn-sm" onClick={copyIssues}>
@@ -900,42 +927,117 @@ function CriticTab({ analysis, onEvidence }: { analysis: AnalysisResult; onEvide
           </div>
 
           <div className="mt-5 space-y-2">
-            {blocked.length === 0 ? (
+            {critics.length === 0 && blocked.length === 0 ? (
               <div className="flex items-center gap-3 border border-[var(--verified)] bg-[var(--verified-soft)] p-4">
                 <CheckCircle2 className="h-5 w-5 text-[var(--verified)]" />
                 <div>
-                  <p className="text-[11px] font-bold text-[var(--verified)]">这次没有主张被拦截</p>
+                  <p className="text-[11px] font-bold text-[var(--verified)]">质疑官未发现需要标注的问题</p>
                   <p className="mt-0.5 text-[10px] text-[var(--muted)]">所有数值都通过了引文与公式校验；仍建议人工复核业务口径</p>
                 </div>
               </div>
             ) : (
-              blocked.map((claim) => (
-                <article key={claim.id} className="border border-[var(--line)] bg-[var(--surface)] p-3.5">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <StatusBadge status={claim.status} />
-                      <span className="text-[11px] font-bold">{claim.metric}</span>
-                      <span className="mono text-[10px] text-[var(--muted)]">{claim.displayValue}</span>
+              <>
+                {critics.map((issue) => (
+                  <article key={issue.id} className="border border-[var(--line)] bg-[var(--surface)] p-3.5">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className={severityChip[issue.severity]}>{severityLabel[issue.severity]}风险</span>
+                        <span className="mono text-[10px] text-[var(--accent)]">{issue.type}</span>
+                        <span className="mono text-[10px] text-[var(--muted)]">置信 {Math.round(issue.confidence * 100)}%</span>
+                      </div>
+                      {issue.claimId && (
+                        <button type="button" onClick={() => onEvidence(issue.claimId!)} className="text-[9px] font-semibold text-[var(--accent)]">
+                          查看证据 →
+                        </button>
+                      )}
                     </div>
-                    <button type="button" onClick={() => onEvidence(claim.id)} className="text-[9px] font-semibold text-[var(--accent)]">
-                      查看证据 →
-                    </button>
+                    <p className="mt-2 text-[10px] leading-5 text-[var(--ink-soft)]">{issue.note}</p>
+                  </article>
+                ))}
+
+                {blocked.length > 0 && (
+                  <div className="mt-4 border-t border-[var(--line)] pt-3">
+                    <p className="label mb-2">被拦截的主张</p>
+                    <div className="space-y-2">
+                      {blocked.map((claim) => (
+                        <article key={claim.id} className="border border-[var(--line)] bg-[var(--surface)] p-3.5">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <StatusBadge status={claim.status} />
+                              <span className="text-[11px] font-bold">{claim.metric}</span>
+                              <span className="mono text-[10px] text-[var(--muted)]">{claim.displayValue}</span>
+                            </div>
+                            <button type="button" onClick={() => onEvidence(claim.id)} className="text-[9px] font-semibold text-[var(--accent)]">
+                              查看证据 →
+                            </button>
+                          </div>
+                          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                            <div className="border-l-2 border-[var(--line-strong)] pl-2.5">
+                              <p className="label">原文</p>
+                              <p className="mt-1 text-[10px] leading-5 text-[var(--muted)]">{claim.quote}</p>
+                            </div>
+                            <div className="border-l-2 border-[var(--warning)] pl-2.5">
+                              <p className="label">质疑</p>
+                              <p className="mt-1 text-[10px] leading-5 text-[var(--warning)]">{claim.criticNote ?? '需要补充凭证'}</p>
+                            </div>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
                   </div>
-                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                    <div className="border-l-2 border-[var(--line-strong)] pl-2.5">
-                      <p className="label">原文</p>
-                      <p className="mt-1 text-[10px] leading-5 text-[var(--muted)]">{claim.quote}</p>
-                    </div>
-                    <div className="border-l-2 border-[var(--warning)] pl-2.5">
-                      <p className="label">质疑</p>
-                      <p className="mt-1 text-[10px] leading-5 text-[var(--warning)]">{claim.criticNote ?? '需要补充凭证'}</p>
-                    </div>
-                  </div>
-                </article>
-              ))
+                )}
+              </>
             )}
           </div>
         </section>
+
+        {repairs.length > 0 && (
+          <section className="panel p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span className="label">证据修复回路</span>
+                <h3 className="mt-0.5 font-serif text-[15px] font-bold">证据修复记录</h3>
+              </div>
+              <span className="chip">{repairs.length} 次尝试</span>
+            </div>
+            <div className="mt-3 space-y-2">
+              {repairs.map((repair) => {
+                const outcome = repairOutcome[repair.outcome];
+                return (
+                  <article key={repair.id} className="border border-[var(--line)] bg-[var(--surface)] p-3.5">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="mono text-[10px] text-[var(--accent)]">第 {repair.round} 轮</span>
+                        <span className="chip" title={repairActionLabel[repair.action]}>{repair.action}</span>
+                        <span className="mono text-[10px] text-[var(--muted)]">{repair.durationMs} ms</span>
+                      </div>
+                      <span className={outcome.chip}>{outcome.label}</span>
+                    </div>
+                    <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center">
+                      <div className="border-l-2 border-[var(--line-strong)] pl-2.5">
+                        <p className="label">修复前</p>
+                        <p className="mono mt-1 break-words text-[10px] leading-5 text-[var(--muted)]">{repair.before}</p>
+                      </div>
+                      <ArrowRight className="mx-auto h-3.5 w-3.5 text-[var(--muted-2)]" />
+                      <div className="border-l-2 border-[var(--verified)] pl-2.5">
+                        <p className="label">修复后</p>
+                        <p className="mono mt-1 break-words text-[10px] leading-5 text-[var(--ink-soft)]">{repair.after || '—'}</p>
+                      </div>
+                    </div>
+                    {repair.claimId && (
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                        <span className="mono text-[9px] text-[var(--muted-2)]">{repair.claimId}</span>
+                        <button type="button" onClick={() => onEvidence(repair.claimId)} className="text-[9px] font-semibold text-[var(--accent)]">
+                          查看证据 →
+                        </button>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         <section className="panel p-4">
           <div className="flex items-center justify-between">
@@ -1244,10 +1346,10 @@ function VariantExtra({ type }: { type: string }) {
     return (
       <div className="mb-4 grid gap-2 md:grid-cols-4">
         {[
-          ['Agent 规划', '自动识别材料类型并选择分析路径', '界面模拟'],
-          ['混合 RAG', '关键词 + 向量 + rerank', '需后端'],
-          ['OCR / 语音', '截图、财报和会议录音转写', '需后端'],
-          ['MCP 工具', '函数名、入参、返回值和耗时', '界面模拟'],
+          ['文本 / CSV 分析', '会议纪要、复盘与表格，数字可点回原文', '已支持'],
+          ['证据校验', '引用定位、确定性复算、行业基准', '已支持'],
+          ['多模态识别', 'PDF / 图片 / 语音转写', '路线图'],
+          ['混合 RAG 检索', '关键词 + 向量 + rerank', '路线图'],
         ].map(([title, body, status]) => (
           <div key={title} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
             <div className="flex items-center justify-between gap-2"><strong className="text-[11px]">{title}</strong><span className="chip text-[8px]">{status}</span></div>

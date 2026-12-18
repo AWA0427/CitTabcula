@@ -33,9 +33,31 @@ function stripTrailingSlash(value: string): string {
   return value.replace(/\/+$/, '');
 }
 
+/** 服务端白名单：客户端传来的 baseUrl 一律忽略，防止 SSRF 与 Key 外泄 */
+const ALLOWED_BASE_URL_ORIGINS = new Set([
+  'https://api.deepseek.com',
+  'https://api.minimax.chat',
+  'https://ark.cn-beijing.volces.com',
+  'https://dashscope.aliyuncs.com',
+]);
+
+function resolveServerBaseUrl(): string {
+  const raw = process.env.DEEPSEEK_BASE_URL?.trim();
+  if (raw) {
+    try {
+      const url = new URL(raw);
+      if (url.protocol === 'https:' && ALLOWED_BASE_URL_ORIGINS.has(url.origin)) {
+        return stripTrailingSlash(url.origin + url.pathname);
+      }
+    } catch {
+      // 配置不合法时回落到官方默认地址
+    }
+  }
+  return 'https://api.deepseek.com';
+}
+
 export function resolveLLMConfig(input: {
   clientKey?: string;
-  baseUrl?: string;
   model?: string;
 }): LLMConfig | null {
   const allowClientKey = process.env.ALLOW_CLIENT_KEY !== 'false';
@@ -44,9 +66,8 @@ export function resolveLLMConfig(input: {
   const apiKey = clientKey || serverKey;
   if (!apiKey) return null;
 
-  const baseUrl = stripTrailingSlash(
-    input.baseUrl?.trim() || process.env.DEEPSEEK_BASE_URL?.trim() || 'https://api.deepseek.com',
-  );
+  // 忽略任何客户端传入的 baseUrl，只信服务端环境变量 + 白名单
+  const baseUrl = resolveServerBaseUrl();
   const model = input.model?.trim() || process.env.DEEPSEEK_MODEL?.trim() || 'deepseek-chat';
 
   return {

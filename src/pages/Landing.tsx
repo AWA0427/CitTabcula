@@ -112,7 +112,7 @@ export function Landing() {
                 <span className="text-[var(--accent)]">能查证据的报告</span>
               </h1>
               <p className="mt-5 max-w-lg text-[13px] leading-7 text-[var(--muted)]">
-                上传会议纪要、复盘或 CSV证析先找数字和原文，再算公式、查行业基准，最后告诉你哪些结论能用
+                上传会议纪要、复盘或 CSV。CitTabcula 先找数字和原文，再算公式、查行业基准，最后告诉你哪些结论能用
               </p>
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <button type="button" className="btn btn-primary btn-lg" onClick={() => navigate('/app')}>
@@ -152,7 +152,7 @@ export function Landing() {
             <div className="kicker">关于</div>
             <h2 className="display-lg mt-3">先看证据，再信结论</h2>
             <p className="mt-3 max-w-xl text-[12px] leading-6 text-[var(--muted)]">
-              证析不是直接让 AI 写报告它先找数字和原文，再算公式、查基准，最后把没证据的结论拦下来
+              CitTabcula 不是直接让 AI 写报告它先找数字和原文，再算公式、查基准，最后把没证据的结论拦下来
             </p>
           </div>
           <div className="container-wide grid grid-cols-2 divide-x divide-[var(--line)] border-t border-[var(--line)] md:grid-cols-4">
@@ -221,7 +221,7 @@ export function Landing() {
               开始 <ArrowRight className="h-4 w-4" />
             </button>
             <button type="button" className="btn btn-ghost" onClick={() => navigate('/about')}>
-              关于证析
+              关于 CitTabcula
             </button>
           </div>
         </section>
@@ -255,7 +255,7 @@ export function Landing() {
           <div className="flex items-center gap-3">
             <Logo compact />
             <div>
-              <p className="text-[11px] font-semibold">证析 EvidenceFlow</p>
+              <p className="text-[11px] font-semibold">CitTabcula 证链表</p>
               <p className="mt-0.5 text-[9px] text-[var(--muted)]">可审计的 AI 经营分析台</p>
             </div>
           </div>

@@ -110,7 +110,12 @@ export function numberAppearsInText(value: number | null, text: string): boolean
   ]);
   const compact = text.replace(/[\s,，]/g, '');
   for (const candidate of candidates) {
-    if (candidate && compact.includes(candidate.replace(/[\s,，]/g, ''))) return true;
+    const needle = candidate.replace(/[\s,，]/g, '');
+    if (!needle) continue;
+    // 边界匹配：5 不能匹配到 15 / 5.2，1840 不能匹配到 18400
+    const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = new RegExp(`(^|[^\\d.])${escaped}(?![\\d.])`);
+    if (pattern.test(compact)) return true;
   }
   return false;
 }

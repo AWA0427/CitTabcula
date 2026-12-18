@@ -10,6 +10,12 @@ import type { AnalysisResult, AnalyzeRequest, ApiConfigResponse, ChatRequest, St
  */
 
 export const CLIENT_KEY_STORAGE = 'evidenceflow-session-key';
+/** Key 保存/清除后派发，顶栏徽标监听此事件即时刷新（无需整页刷新） */
+export const CLIENT_KEY_CHANGED_EVENT = 'cit-client-key-changed';
+
+function notifyClientKeyChanged(): void {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(CLIENT_KEY_CHANGED_EVENT));
+}
 
 export function getClientKey(): string {
   try {
@@ -26,6 +32,7 @@ export function setClientKey(key: string): void {
   } catch {
     // 隐私模式可能禁用 sessionStorage
   }
+  notifyClientKeyChanged();
 }
 
 export function clearClientKey(): void {
@@ -34,6 +41,7 @@ export function clearClientKey(): void {
   } catch {
     // ignore
   }
+  notifyClientKeyChanged();
 }
 
 export async function fetchConfig(): Promise<ApiConfigResponse> {
@@ -212,7 +220,7 @@ export function analysisToMarkdown(analysis: AnalysisResult): string {
     '',
     '---',
     '',
-    '由证析 EvidenceFlow 生成所有数字均可在原始材料中追溯',
+    '由 CitTabcula（证链表）生成所有数字均可在原始材料中追溯',
   ];
   return lines.join('\n');
 }
