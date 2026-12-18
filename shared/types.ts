@@ -340,6 +340,12 @@ export interface ApiConfigResponse {
     functionCalling: boolean;
     rag: boolean;
     vision: boolean;
+    /** 服务端或客户端 Key 可用（/api/config 返回；旧响应可能缺省） */
+    llm?: boolean;
+    /** 真 LLM 质疑官可用 */
+    critic?: boolean;
+    /** 证据修复回路可用 */
+    repair?: boolean;
   };
 }
 
