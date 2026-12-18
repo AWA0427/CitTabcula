@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { ArrowUpRight, Clipboard, FileText, FunctionSquare, ShieldCheck, X } from 'lucide-react';
 import type { AnalysisResult } from '@shared/types';
 import { StatusBadge } from './StatusBadge';
@@ -9,14 +9,41 @@ interface EvidenceDrawerProps {
   claimId: string | null;
   onClose: () => void;
   onOpenSource?: () => void;
+  /** 由页面传入的当前悬停主张，用于抽屉内锚点滚动与反向高亮 */
+  hoveredClaimId?: string | null;
+  /** 悬停原文卡片时回调，让左侧指标行反向高亮 */
+  onHoverClaim?: (claimId: string | null) => void;
 }
 
-export function EvidenceDrawer({ analysis, claimId, onClose, onOpenSource }: EvidenceDrawerProps) {
+export function EvidenceDrawer({
+  analysis,
+  claimId,
+  onClose,
+  onOpenSource,
+  hoveredClaimId,
+  onHoverClaim,
+}: EvidenceDrawerProps) {
   const claim = useMemo(() => analysis.claims.find((item) => item.id === claimId) ?? null, [analysis, claimId]);
   const evidence = useMemo(
     () => analysis.evidence.find((item) => item.claimId === claimId) ?? null,
     [analysis, claimId],
   );
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const markRef = useRef<HTMLElement>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const prevClaimIdRef = useRef<string | null>(null);
+
+  // 原文锚点：start/end 必须落在 source.content 内且与 quote 完全一致，否则回退整段引文
+  const anchor = useMemo(() => {
+    if (!evidence) return null;
+    const { start, end, quote } = evidence;
+    if (typeof start !== 'number' || typeof end !== 'number' || end <= start) return null;
+    const source = analysis.sources.find((item) => item.id === evidence.sourceId);
+    if (!source) return null;
+    if (end - start !== quote.length || start < 0 || end > source.content.length) return null;
+    if (source.content.slice(start, end) !== quote) return null;
+    return { before: source.content.slice(0, start), quote, after: source.content.slice(end) };
+  }, [evidence, analysis.sources]);
   const related洞察 = useMemo(
     () => analysis.insights.filter((item) => item.claimIds.includes(claimId ?? '')),
     [analysis, claimId],
@@ -39,8 +66,28 @@ export function EvidenceDrawer({ analysis, claimId, onClose, onOpenSource }: Evi
     };
   }, [claimId, onClose]);
 
+  // F14：打开时把焦点交给关闭按钮；关闭时还给触发元素
+  useEffect(() => {
+    if (claimId && !prevClaimIdRef.current) {
+      triggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }
+    if (claimId) closeButtonRef.current?.focus();
+    else if (triggerRef.current) {
+      triggerRef.current.focus();
+      triggerRef.current = null;
+    }
+    prevClaimIdRef.current = claimId;
+  }, [claimId]);
+
+  // F1：抽屉打开、或悬停主张变化时，把高亮片段滚到视口中央
+  useEffect(() => {
+    if (!claimId) return;
+    markRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [claimId, hoveredClaimId]);
+
   if (!claimId || !claim) return null;
 
+  const displayedQuote = evidence?.quote ?? claim.quote;
   const confidence = Math.round(claim.confidence * 100);
   const strength = confidence >= 90 ? '高' : confidence >= 70 ? '中' : '低';
   const methodLabel = evidence?.method === 'computed' ? '公式复算' : evidence?.method === 'retrieved' ? '基准检索' : '原文引用';
@@ -68,8 +115,8 @@ export function EvidenceDrawer({ analysis, claimId, onClose, onOpenSource }: Evi
               {claim.formula && <span className="mono text-[10px] text-[var(--muted)]">公式可复算</span>}
             </div>
           </div>
-          <button type="button" className="btn btn-icon btn-quiet shrink-0" onClick={onClose} aria-label="关闭证据抽屉">
-            <X className="h-4 w-4" />
+          <button ref={closeButtonRef} type="button" className="btn btn-icon btn-quiet shrink-0" onClick={onClose} aria-label="关闭证据抽屉">
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </header>
 
@@ -79,24 +126,37 @@ export function EvidenceDrawer({ analysis, claimId, onClose, onOpenSource }: Evi
               <span className="label">原文引用</span>
               <span className="mono text-[9px] text-[var(--muted-2)]">{evidence?.locator ?? '未定位'}</span>
             </div>
-            <div className="panel-2 relative p-4 pl-5">
+            <div
+              className="panel-2 relative p-4 pl-5"
+              onMouseEnter={() => onHoverClaim?.(claim.id)}
+              onMouseLeave={() => onHoverClaim?.(null)}
+            >
               <span className="quote-mark absolute left-2 top-2" aria-hidden="true">
                 “
               </span>
-              <p className="text-[12px] leading-7 text-[var(--ink-soft)]">
-                {evidence?.quote ?? claim.quote}
+              <p className="whitespace-pre-wrap text-[12px] leading-7 text-[var(--ink-soft)]">
+                {anchor ? (
+                  <>
+                    {anchor.before}
+                    <mark ref={markRef} className="anchor-pulse">{anchor.quote}</mark>
+                    {anchor.after}
+                  </>
+                ) : (
+                  displayedQuote
+                )}
               </p>
               <div className="mt-3 flex items-center gap-2 border-t border-[var(--line)] pt-3">
-                <FileText className="h-3.5 w-3.5 text-[var(--muted)]" />
+                <FileText className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden="true" />
                 <span className="text-[10px] text-[var(--muted)]">{evidence?.sourceName ?? analysis.sources[0]?.name}</span>
                 <button
                   type="button"
+                  aria-label="复制证据引文"
                   className="ml-auto inline-flex items-center gap-1 text-[10px] text-[var(--accent)]"
                   onClick={() => {
-                    navigator.clipboard.writeText(evidence?.quote ?? claim.quote).catch(() => undefined);
+                    navigator.clipboard.writeText(displayedQuote).catch(() => undefined);
                   }}
                 >
-                  <Clipboard className="h-3 w-3" /> 复制
+                  <Clipboard className="h-3 w-3" aria-hidden="true" /> 复制
                 </button>
               </div>
             </div>

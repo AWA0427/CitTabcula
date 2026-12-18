@@ -36,6 +36,7 @@ export function WorkspaceV2() {
   const reset = useAnalysisStore((state) => state.reset);
   const [tab, setTab] = useState<WorkspaceTab>('dashboard');
   const [claimId, setClaimId] = useState<string | null>(null);
+  const [hoveredClaimId, setHoveredClaimId] = useState<string | null>(null);
   const [zoomChart, setZoomChart] = useState<ChartSpec | null>(null);
   const variant = getAiVariant();
   const variantMeta = variant ? AI_VARIANTS[variant] : null;
@@ -155,15 +156,26 @@ export function WorkspaceV2() {
           onEvidence={openClaim}
           onExpand={setZoomChart}
           onGoEvidence={() => setTab('evidence')}
+          hoveredClaimId={hoveredClaimId}
+          onHoverClaim={setHoveredClaimId}
         />
       )}
-      {tab === 'evidence' && <EvidenceTab analysis={analysis} onEvidence={openClaim} />}
+      {tab === 'evidence' && (
+        <EvidenceTab
+          analysis={analysis}
+          onEvidence={openClaim}
+          hoveredClaimId={hoveredClaimId}
+          onHoverClaim={setHoveredClaimId}
+        />
+      )}
       {tab === 'critic' && <CriticTab analysis={analysis} onEvidence={openClaim} />}
       {tab === 'source' && <SourceTab analysis={analysis} onEvidence={openClaim} />}
 
       <EvidenceDrawer
         analysis={analysis}
         claimId={claimId}
+        hoveredClaimId={hoveredClaimId}
+        onHoverClaim={setHoveredClaimId}
         onClose={() => setClaimId(null)}
         onOpenSource={() => {
           setClaimId(null);

@@ -1454,3 +1454,23 @@ html[data-ai="GROK"] .panel {
 [class*="chip-"] {
   --state-transition: 120ms ease;
 }
+
+/* F1 双向锚点：原文片段黄色呼吸高亮（亮/暗主题均可见） */
+.anchor-pulse {
+  background-color: rgba(255, 214, 102, 0.6);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 2px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  animation: anchor-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes anchor-pulse {
+  0%, 100% { background-color: rgba(255, 214, 102, 0.45); }
+  50% { background-color: rgba(255, 214, 102, 0.85); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anchor-pulse { animation: none; }
+}

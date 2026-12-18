@@ -9,7 +9,17 @@ import { cn } from '../../lib/format';
  *
  * 评审在这里验证"每个数字都能回到原文"，所以位置列与引用列必须同时可见
  */
-export function EvidenceTab({ analysis, onEvidence }: { analysis: AnalysisResult; onEvidence: (id: string) => void }) {
+export function EvidenceTab({
+  analysis,
+  onEvidence,
+  hoveredClaimId,
+  onHoverClaim,
+}: {
+  analysis: AnalysisResult;
+  onEvidence: (id: string) => void;
+  hoveredClaimId?: string | null;
+  onHoverClaim?: (claimId: string | null) => void;
+}) {
   const [filter, setFilter] = useState<'all' | ClaimStatus>('all');
   const [query, setQuery] = useState('');
 
@@ -95,7 +105,16 @@ export function EvidenceTab({ analysis, onEvidence }: { analysis: AnalysisResult
               {claims.map((claim, index) => {
                 const evidence = analysis.evidence.find((item) => item.claimId === claim.id);
                 return (
-                  <tr key={claim.id} className="cursor-pointer" onClick={() => onEvidence(claim.id)}>
+                  <tr
+                    key={claim.id}
+                    className={cn(
+                      'cursor-pointer transition-colors',
+                      hoveredClaimId === claim.id && 'bg-[var(--accent-soft)] ring-2 ring-inset ring-[var(--accent-border)]',
+                    )}
+                    onClick={() => onEvidence(claim.id)}
+                    onMouseEnter={() => onHoverClaim?.(claim.id)}
+                    onMouseLeave={() => onHoverClaim?.(null)}
+                  >
                     <td className="mono text-[9px] text-[var(--muted-2)]">{String(index + 1).padStart(2, '0')}</td>
                     <td>
                       <p className="text-[11px] font-semibold">{claim.metric}</p>

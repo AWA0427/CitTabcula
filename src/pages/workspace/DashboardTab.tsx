@@ -28,11 +28,15 @@ export function DashboardTab({
   onEvidence,
   onExpand,
   onGoEvidence,
+  hoveredClaimId,
+  onHoverClaim,
 }: {
   analysis: AnalysisResult;
   onEvidence: (claimId: string) => void;
   onExpand: (chart: ChartSpec) => void;
   onGoEvidence: () => void;
+  hoveredClaimId?: string | null;
+  onHoverClaim?: (claimId: string | null) => void;
 }) {
   const [actions, setActions] = useState(analysis.actions);
   const [showAllInsights, setShowAllInsights] = useState(false);
@@ -60,9 +64,10 @@ export function DashboardTab({
         <div className="space-y-4">
           <section className="panel overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] px-4 py-2.5">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="label">高管摘要</span>
                 <span className="chip chip-verified"><CheckCircle2 className="h-2.5 w-2.5" /> 仅含已核验主张</span>
+                <span className="text-[9px] text-[var(--muted-2)]">AI 生成 · 请核对原始证据</span>
               </div>
               <span className="mono text-[9px] text-[var(--muted-2)]">健康度 {analysis.healthScore}/100</span>
             </div>
@@ -109,6 +114,7 @@ export function DashboardTab({
               <div>
                 <span className="label">洞察</span>
                 <h3 className="mt-0.5 font-serif text-[15px] font-bold">这些数字意味着什么</h3>
+                <p className="mt-0.5 text-[9px] text-[var(--muted-2)]">AI 生成 · 请核对原始证据</p>
               </div>
               <button type="button" className="btn btn-quiet btn-sm" onClick={() => setShowAllInsights((value) => !value)}>
                 {showAllInsights ? '收起' : `全部 ${analysis.insights.length} 条`}
@@ -146,6 +152,7 @@ export function DashboardTab({
               <div>
                 <span className="label">行动</span>
                 <h3 className="mt-0.5 font-serif text-[15px] font-bold">把结论落到下一步</h3>
+                <p className="mt-0.5 text-[9px] text-[var(--muted-2)]">AI 生成 · 请核对原始证据</p>
               </div>
               <span className="mono text-[9px] text-[var(--muted-2)]">{actions.filter((item) => item.status === 'completed').length}/{actions.length}</span>
             </div>
@@ -216,7 +223,12 @@ export function DashboardTab({
         {analysis.safety.blockedClaims > 0 && <BlockedNotice analysis={analysis} onEvidence={onEvidence} />}
         <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
           <AuditHero analysis={analysis} onEvidence={onEvidence} />
-          <ClaimTable analysis={analysis} onEvidence={onEvidence} />
+          <ClaimTable
+            analysis={analysis}
+            onEvidence={onEvidence}
+            hoveredClaimId={hoveredClaimId}
+            onHoverClaim={onHoverClaim}
+          />
         </div>
       </div>
     </div>
@@ -237,7 +249,10 @@ function AuditHero({ analysis, onEvidence }: { analysis: AnalysisResult; onEvide
     <section className="panel overflow-hidden">
       <div className="grid gap-4 p-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div>
-          <p className="text-[10px] font-semibold tracking-[0.08em] text-[var(--accent)]">审计结论</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-[10px] font-semibold tracking-[0.08em] text-[var(--accent)]">审计结论</p>
+            <span className="text-[9px] text-[var(--muted-2)]">AI 生成 · 请核对原始证据</span>
+          </div>
           <p className="mt-2 max-w-3xl text-[13px] leading-7 text-[var(--ink-soft)]">{analysis.summary}</p>
           {analysis.tokenUsage && analysis.tokenUsage.total > 0 && (
             <p className="mono mt-2 text-[9px] text-[var(--muted-2)]">
@@ -293,7 +308,17 @@ function AuditHero({ analysis, onEvidence }: { analysis: AnalysisResult; onEvide
   );
 }
 
-function ClaimTable({ analysis, onEvidence }: { analysis: AnalysisResult; onEvidence: (id: string) => void }) {
+function ClaimTable({
+  analysis,
+  onEvidence,
+  hoveredClaimId,
+  onHoverClaim,
+}: {
+  analysis: AnalysisResult;
+  onEvidence: (id: string) => void;
+  hoveredClaimId?: string | null;
+  onHoverClaim?: (claimId: string | null) => void;
+}) {
   return (
     <section className="panel overflow-hidden">
       <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3">
@@ -305,7 +330,17 @@ function ClaimTable({ analysis, onEvidence }: { analysis: AnalysisResult; onEvid
       </div>
       <div>
         {analysis.claims.slice(0, 7).map((claim) => (
-          <button key={claim.id} type="button" onClick={() => onEvidence(claim.id)} className="flex w-full items-start justify-between gap-3 border-b border-[var(--line)] px-4 py-2.5 text-left transition-colors last:border-0 hover:bg-[var(--surface-2)]">
+          <button
+            key={claim.id}
+            type="button"
+            onClick={() => onEvidence(claim.id)}
+            onMouseEnter={() => onHoverClaim?.(claim.id)}
+            onMouseLeave={() => onHoverClaim?.(null)}
+            className={cn(
+              'flex w-full items-start justify-between gap-3 border-b border-[var(--line)] px-4 py-2.5 text-left transition-colors last:border-0 hover:bg-[var(--surface-2)]',
+              hoveredClaimId === claim.id && 'bg-[var(--accent-soft)] ring-2 ring-inset ring-[var(--accent-border)]',
+            )}
+          >
             <span className="min-w-0 text-[11px] font-semibold">{claim.text}</span>
             <span className="flex shrink-0 items-center gap-2">
               <span className="mono text-[10px] text-[var(--muted)]">{claim.displayValue}{claim.unit || ''}</span>
