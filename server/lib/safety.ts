@@ -76,6 +76,7 @@ export function buildSafetyReport(params: {
   evidence: Evidence[];
   piiRedacted: number;
   injectionDetected: boolean;
+  truncatedChars?: number;
 }): SafetyReport {
   const { claims, evidence, piiRedacted, injectionDetected } = params;
   const evidenceByClaim = new Map<string, Evidence[]>();
@@ -124,6 +125,15 @@ export function buildSafetyReport(params: {
         : '用户材料按不可信数据隔离，文档内指令不会覆盖系统指令',
     },
   ];
+
+  // 长材料截断提示：超出 24,000 字的部分未进入抽取提示词，需让用户知道
+  if ((params.truncatedChars ?? 0) > 0) {
+    checks.push({
+      label: '长材料截断',
+      passed: false,
+      detail: `材料超出 24,000 字的部分（约 ${params.truncatedChars} 字）未参与抽取，建议分批上传`,
+    });
+  }
 
   return {
     passed: checks.every((check) => check.passed),

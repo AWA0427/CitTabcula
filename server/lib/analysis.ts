@@ -558,12 +558,14 @@ function finalizeResult(params: {
   startedAt: number;
   piiRedacted: number;
   injectionDetected: boolean;
+  truncatedChars?: number;
 }): AnalysisResult {
   const safety = buildSafetyReport({
     claims: params.claims,
     evidence: params.evidence,
     piiRedacted: params.piiRedacted,
     injectionDetected: params.injectionDetected,
+    truncatedChars: params.truncatedChars,
   });
 
   // 发布闸门：如果摘要泄露了被拦截的数字，替换为不含该数字的安全摘要
@@ -1443,6 +1445,7 @@ export async function runLiveAnalysis(
     startedAt,
     piiRedacted: redaction.count,
     injectionDetected: injection.detected,
+    truncatedChars: Math.max(0, safeText.length - 24_000),
   });
 }
 
