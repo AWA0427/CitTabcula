@@ -17,7 +17,6 @@ import { useScrollReveal } from '../hooks/useScrollReveal';
 export function Landing() {
   const navigate = useNavigate();
   const [heroProgress, setHeroProgress] = useState(0);
-  const [pointer, setPointer] = useState({ x: 0, y: 0 });
   useScrollReveal();
 
   useEffect(() => {
@@ -70,30 +69,9 @@ export function Landing() {
       </header>
 
       <main>
-        <section
-          className="relative flex min-h-[calc(100svh-72px)] items-center overflow-hidden py-10 lg:py-14"
-          onMouseMove={(event) => {
-            const rect = event.currentTarget.getBoundingClientRect();
-            setPointer({ x: (event.clientX - rect.left) / rect.width - 0.5, y: (event.clientY - rect.top) / rect.height - 0.5 });
-          }}
-          onMouseLeave={() => setPointer({ x: 0, y: 0 })}
-        >
+        <section className="relative flex min-h-[calc(100svh-72px)] items-center overflow-hidden py-10 lg:py-14">
           <span className="hero-mesh" />
           <span className="hero-dots" />
-          <div
-            className="pointer-events-none absolute inset-0"
-            style={{ transform: `translate3d(${pointer.x * 16}px, ${pointer.y * 12}px, 0)`, transition: 'transform 300ms ease-out' }}
-          >
-            <span className="hero-ring one" />
-            <span className="hero-ring two" />
-            <span className="hero-orb one" />
-            <span className="hero-orb two" />
-            <span className="hero-orb three" />
-            <span className="hero-orb four" />
-            <span className="hero-orb five" />
-            <span className="hero-orb six" />
-            <span className="hero-orb seven" />
-          </div>
           <div
             className="container-wide relative z-10 grid items-center gap-10 transition-[opacity,transform] duration-150 ease-out lg:grid-cols-[1.05fr_0.95fr]"
             style={{
@@ -111,8 +89,8 @@ export function Landing() {
                 <br />
                 <span className="text-[var(--accent)]">能查证据的报告</span>
               </h1>
-              <p className="mt-5 max-w-lg text-[13px] leading-7 text-[var(--muted)]">
-                上传会议纪要、复盘或 CSV。CitTabcula 先找数字和原文，再算公式、查行业基准，最后告诉你哪些结论能用
+              <p className="mt-5 max-w-lg text-[15px] leading-7 text-[var(--muted)]">
+                上传会议纪要、复盘或 CSV。CitTabcula 先找数字和原文，再算公式、查行业基准，最后告诉你哪些结论能用。
               </p>
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <button type="button" className="btn btn-primary btn-lg" onClick={() => navigate('/app')}>
@@ -122,13 +100,10 @@ export function Landing() {
                   登录
                 </button>
               </div>
-              <p className="mt-3 text-[10px] text-[var(--muted)]">不用登录也能看三个示例登录后可以上传自己的材料</p>
+              <p className="mt-3 text-[12px] text-[var(--muted)]">不用登录也能看三个示例；登录后可以上传自己的材料</p>
             </div>
 
-            <div
-              className="relative fade-up [animation-delay:120ms]"
-              style={{ transform: `translate3d(${pointer.x * -10}px, ${pointer.y * -7}px, 0)`, transition: 'transform 300ms ease-out' }}
-            >
+            <div className="relative fade-up [animation-delay:120ms]">
               <EvidencePreview />
             </div>
           </div>
@@ -151,8 +126,8 @@ export function Landing() {
           <div className="container-wide pb-2 pt-10">
             <div className="kicker">关于</div>
             <h2 className="display-lg mt-3">先看证据，再信结论</h2>
-            <p className="mt-3 max-w-xl text-[12px] leading-6 text-[var(--muted)]">
-              CitTabcula 不是直接让 AI 写报告它先找数字和原文，再算公式、查基准，最后把没证据的结论拦下来
+            <p className="mt-3 max-w-xl text-[15px] leading-7 text-[var(--muted)]">
+              CitTabcula 不是直接让 AI 写报告：它先找数字和原文，再算公式、查基准，最后把没证据的结论拦下来。
             </p>
           </div>
           <div className="container-wide grid grid-cols-2 divide-x divide-[var(--line)] border-t border-[var(--line)] md:grid-cols-4">
@@ -184,9 +159,9 @@ export function Landing() {
 
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {[
-              { icon: FileUp, step: '01', title: '放材料', body: '粘贴文本，或上传 .txt / .md / .csv也可以直接选一个示例' },
-              { icon: ScanSearch, step: '02', title: '看结论', body: '看板给出 KPI、图表、问题和待办每个数字都能点开' },
-              { icon: MousePointerClick, step: '03', title: '点数字', body: '点开后看到原文、公式和状态没证据的结论会被标出来' },
+              { icon: FileUp, step: '01', title: '放材料', body: '粘贴文本，或上传 .txt / .md / .csv；也可以直接选一个示例' },
+              { icon: ScanSearch, step: '02', title: '看结论', body: '看板给出 KPI、图表、问题和待办，每个数字都能点开' },
+              { icon: MousePointerClick, step: '03', title: '点数字', body: '点开后看到原文、公式和状态；没证据的结论会被标出来' },
             ].map((item) => {
               const Icon = item.icon;
               return (
@@ -198,7 +173,7 @@ export function Landing() {
                     <span className="mono text-[10px] text-[var(--muted-2)]">{item.step}</span>
                   </div>
                   <h3 className="mt-5 text-[18px] font-bold">{item.title}</h3>
-                  <p className="mt-2 text-[12px] leading-6 text-[var(--muted)]">{item.body}</p>
+                  <p className="mt-2 text-[15px] leading-7 text-[var(--muted)]">{item.body}</p>
                 </article>
               );
             })}
@@ -215,7 +190,7 @@ export function Landing() {
         <section data-reveal className="container-wide pb-16 text-center lg:pb-24">
           <span className="seal mx-auto">证</span>
           <h2 className="display-lg mt-5">先看证据，再信结论</h2>
-          <p className="mt-3 text-[12px] text-[var(--muted)]">打开工作台，点任意数字试试</p>
+          <p className="mt-3 text-[15px] text-[var(--muted)]">打开工作台，点任意数字试试</p>
           <div className="mt-5 flex justify-center gap-2">
             <button type="button" className="btn btn-primary btn-lg" onClick={() => navigate('/app')}>
               开始 <ArrowRight className="h-4 w-4" />
@@ -227,14 +202,12 @@ export function Landing() {
         </section>
 
         <section id="login" data-reveal className="relative border-t border-[var(--line)] py-14 lg:py-20">
-          <span className="hero-orb three" />
-          <span className="hero-orb four" />
           <div className="container-wide grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
             <div>
               <div className="kicker">账号</div>
               <h2 className="display-lg mt-3">登录后，上传自己的材料</h2>
-              <p className="mt-3 max-w-lg text-[12px] leading-6 text-[var(--muted)]">
-                登录/注册在首页下方慢慢浮现，不用跳来跳去只看三个示例，仍然不用登录
+              <p className="mt-3 max-w-lg text-[15px] leading-7 text-[var(--muted)]">
+                登录 / 注册在首页下方慢慢浮现，不用跳来跳去；只看三个示例，仍然不用登录。
               </p>
               <div className="mt-5 flex flex-wrap gap-2">
                 <button type="button" className="btn btn-primary btn-lg" onClick={() => navigate('/app')}>
@@ -329,8 +302,8 @@ function EvidencePreview() {
           </div>
           <span className="mono text-[10px] text-[var(--muted-2)]">+28.4%</span>
         </div>
-        <p className="mt-2 text-[11px] leading-5 text-[var(--muted)]">
-          同比有引用，但材料没给去年同期绝对值已从摘要里拦掉
+        <p className="mt-2 text-[12px] leading-6 text-[var(--muted)]">
+          同比有引用，但材料没给去年同期绝对值，已从摘要里拦掉。
         </p>
       </div>
 

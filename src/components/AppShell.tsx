@@ -146,7 +146,9 @@ export function AppShell() {
             <History className="h-3 w-3 text-[var(--muted-2)]" />
           </div>
           {history.length === 0 ? (
-            <p className="px-1 text-[10px] leading-relaxed text-[var(--muted-2)]">还没有记录载入一个示例，或上传你的会议纪要</p>
+            <p className="rounded-xl border border-dashed border-[var(--line-strong)] px-3 py-3 text-[12px] leading-relaxed text-[var(--muted-2)]">
+              还没有记录。载入一个示例，或上传你的会议纪要。
+            </p>
           ) : (
             <ul className="space-y-1">
               {history.slice(0, 5).map((item) => (
@@ -158,10 +160,10 @@ export function AppShell() {
                       navigate('/app');
                       setMenuOpen(false);
                     }}
-                    className="w-full border border-transparent px-2 py-2 text-left transition-colors hover:border-[var(--line)] hover:bg-[var(--surface-2)]"
+                    className="w-full rounded-xl border border-transparent px-2 py-2 text-left transition-colors hover:border-[var(--line)] hover:bg-[var(--surface-2)]"
                   >
-                    <p className="truncate text-[11px] font-semibold">{item.title}</p>
-                    <p className="mt-0.5 flex items-center gap-1.5 text-[9px] text-[var(--muted-2)]">
+                    <p className="truncate text-[13px] font-semibold">{item.title}</p>
+                    <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[var(--muted-2)]">
                       <span>{item.mode === 'demo' ? '示例' : item.mode === 'local' ? '本地' : '实时'}</span>
                       <span>·</span>
                       <span>{relativeTime(item.createdAt)}</span>
@@ -180,12 +182,12 @@ export function AppShell() {
         </div>
 
         <div className="border-t border-[var(--line)] px-4 py-3">
-          <div className="flex items-center gap-2 text-[9px] text-[var(--muted)]">
+          <div className="flex items-center gap-2 text-[12px] text-[var(--muted)]">
             <span className="status-dot text-[var(--verified)]" />
             {user ? `已登录 · ${user.username}` : '游客 · 可离线演示'}
           </div>
           <div className="mt-2 flex items-center justify-between">
-            <span className="mono text-[8px] tracking-wider text-[var(--muted-2)]">v0.9.0 / BUILD 2026.11.14</span>
+            <span className="mono text-[12px] tracking-wider text-[var(--muted-2)]">v0.9.0</span>
             <button type="button" onClick={() => navigate('/about')} className="text-[9px] text-[var(--muted)] hover:text-[var(--ink)]" aria-label="关于">
               <CircleHelp className="h-3.5 w-3.5" />
             </button>
@@ -236,7 +238,7 @@ export function AppShell() {
           </div>
         </header>
 
-        <main className="min-h-[calc(100vh-var(--header))] pb-16">
+        <main className="min-h-[calc(100vh-var(--header))] pb-24">
           <Outlet />
         </main>
       </div>

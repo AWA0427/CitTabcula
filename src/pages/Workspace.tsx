@@ -241,6 +241,7 @@ export function Workspace() {
           onEvidence={openClaim}
           onExpand={setZoomChart}
           onGoEvidence={() => setTab('evidence')}
+          onGoCritic={() => setTab('critic')}
           hoveredClaimId={hoveredClaimId}
           onHoverClaim={setHoveredClaimId}
         />
@@ -262,6 +263,7 @@ export function Workspace() {
         hoveredClaimId={hoveredClaimId}
         onHoverClaim={setHoveredClaimId}
         onClose={() => setClaimId(null)}
+        onNavigate={(id) => setClaimId(id)}
         onOpenSource={() => {
           setClaimId(null);
           setTab('source');
@@ -466,9 +468,9 @@ function AuditHero({ analysis, onEvidence }: { analysis: AnalysisResult; onEvide
             </div>
           )}
           {blocked && (
-            <button type="button" className="mt-3 flex max-w-2xl items-start gap-2 rounded-lg border border-[#d8b06a] bg-[#fff8e8] px-3 py-2 text-left" onClick={() => onEvidence(blocked.id)}>
-              <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9a5a16]" />
-              <span className="text-[10px] leading-5 text-[#7a4310]"><b>被拦截：</b>{blocked.text}<span className="ml-1 underline">打开证据</span></span>
+            <button type="button" className="mt-3 flex max-w-2xl items-start gap-2 rounded-lg border border-[var(--warning-border)] bg-[var(--warning-bg)] px-3 py-2 text-left" onClick={() => onEvidence(blocked.id)}>
+              <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--warning-ink-strong)]" />
+              <span className="text-[10px] leading-5 text-[var(--warning-ink)]"><b>被拦截：</b>{blocked.text}<span className="ml-1 underline">打开证据</span></span>
             </button>
           )}
         </div>
@@ -476,7 +478,7 @@ function AuditHero({ analysis, onEvidence }: { analysis: AnalysisResult; onEvide
           {stats.map((stat) => (
             <button key={stat.label} type="button" className="rounded-xl border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2 text-left" onClick={() => analysis.claims[0] && onEvidence(analysis.claims[0].id)}>
               <span className="block text-[9px] text-[var(--muted)]">{stat.label}</span>
-              <span className={cn('mono mt-1 block text-[22px] font-bold', stat.tone === 'warning' ? 'text-[#9a5a16]' : stat.tone === 'verified' ? 'text-[var(--verified)]' : 'text-[var(--ink)]')}>{stat.value}</span>
+              <span className={cn('mono mt-1 block text-[22px] font-bold', stat.tone === 'warning' ? 'text-[var(--warning-ink-strong)]' : stat.tone === 'verified' ? 'text-[var(--verified)]' : 'text-[var(--ink)]')}>{stat.value}</span>
             </button>
           ))}
         </div>
@@ -547,6 +549,7 @@ function DashboardTab({
   onEvidence,
   onExpand,
   onGoEvidence,
+  onGoCritic,
   hoveredClaimId,
   onHoverClaim,
 }: {
@@ -554,6 +557,7 @@ function DashboardTab({
   onEvidence: (claimId: string) => void;
   onExpand: (chart: ChartSpec) => void;
   onGoEvidence: () => void;
+  onGoCritic?: () => void;
   hoveredClaimId?: string | null;
   onHoverClaim?: (claimId: string | null) => void;
 }) {
@@ -575,7 +579,7 @@ function DashboardTab({
     <div className="fade-in space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {analysis.kpis.map((kpi, index) => (
-          <KpiCard key={kpi.id} kpi={kpi} index={index} onEvidence={onEvidence} />
+          <KpiCard key={kpi.id} kpi={kpi} index={index} onEvidence={onEvidence} onMissingBaseline={onGoCritic} />
         ))}
       </div>
 
@@ -794,15 +798,15 @@ function BlockedNotice({ analysis, onEvidence }: { analysis: AnalysisResult; onE
     ?? analysis.claims.find((claim) => claim.status === 'partial');
   if (!blocked) return null;
   return (
-    <section className="mb-4 flex flex-col gap-3 rounded-xl border border-[#d8b06a] bg-[#fff8e8] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <section className="mb-4 flex flex-col gap-3 rounded-xl border border-[var(--warning-border)] bg-[var(--warning-bg)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-start gap-3">
-        <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#9a5a16]" />
+        <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--warning-ink-strong)]" />
         <div>
-          <p className="text-[11px] font-bold text-[#7a4310]">先看被拦截的主张：{blocked.text}</p>
-          <p className="mt-1 text-[10px] leading-5 text-[#8a642c]">{blocked.criticNote || '缺少可核验的基期、分母或公式，暂不进入摘要'}</p>
+          <p className="text-[11px] font-bold text-[var(--warning-ink)]">先看被拦截的主张：{blocked.text}</p>
+          <p className="mt-1 text-[10px] leading-5 text-[var(--warning-ink-muted)]">{blocked.criticNote || '缺少可核验的基期、分母或公式，暂不进入摘要'}</p>
         </div>
       </div>
-      <button type="button" className="btn btn-ghost btn-sm shrink-0 border-[#d8b06a] text-[#7a4310]" onClick={() => onEvidence(blocked.id)}>
+      <button type="button" className="btn btn-ghost btn-sm shrink-0 border-[var(--warning-border)] text-[var(--warning-ink)]" onClick={() => onEvidence(blocked.id)}>
         打开证据账单 <ArrowRight className="h-3 w-3" />
       </button>
     </section>

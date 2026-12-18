@@ -58,7 +58,7 @@ export function LoadingView({ steps, notice }: { steps: AgentStep[]; notice: str
           </div>
           <div className="grid gap-3 p-4 sm:grid-cols-2">
             {[
-              ['01 / 抽取', '只保留带连续引用的数字模型改写过的句子会被丢弃', ScanSearch],
+              ['01 / 抽取', '只保留带连续引用的数字；模型改写过的句子会被丢弃', ScanSearch],
               ['02 / 校验', '引文必须能在原文中找到；公式必须能通过受限四则运算复算', Fingerprint],
               ['03 / 检索', 'BM25 从行业基准库召回片段，只为解释提供参照', Sparkles],
               ['04 / 闸门', '被质疑的数字不会进入高管摘要，也不会进入导出报告', ShieldCheck],
@@ -73,8 +73,8 @@ export function LoadingView({ steps, notice }: { steps: AgentStep[]; notice: str
               );
             })}
           </div>
-          <div className="mx-4 mb-4 border border-dashed border-[var(--line-strong)] p-3 text-[9px] leading-5 text-[var(--muted)]">
-            分析期间不要关闭页面若模型超时，系统会自动降级到本地启发式模式，仍然保留原文与校验结果
+          <div className="mx-4 mb-4 border border-dashed border-[var(--line-strong)] p-3 text-[12px] leading-6 text-[var(--muted)]">
+            分析期间不要关闭页面；若模型超时，系统会自动降级到本地启发式模式，仍然保留原文与校验结果
           </div>
         </section>
       </div>

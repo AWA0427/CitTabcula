@@ -265,12 +265,16 @@ export function ChatDock({ analysis, onCitation }: ChatDockProps) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="chat-dock no-print fixed bottom-6 right-6 z-50 flex items-center gap-2.5 rounded-full border border-[var(--accent)] bg-[var(--accent)] px-5 py-3.5 text-[var(--accent-ink)] shadow-[0_12px_30px_-12px_var(--accent)] ring-4 ring-[var(--accent-soft)] transition-transform hover:-translate-y-1"
+        className="chat-dock no-print group fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full border border-[var(--accent)] bg-[var(--accent)] px-3.5 py-3 text-[var(--accent-ink)] shadow-[0_12px_30px_-12px_var(--accent)] ring-4 ring-[var(--accent-soft)] transition-all hover:-translate-y-0.5"
         aria-label="打开追问证据面板"
+        title="追问证据"
       >
-        <MessageSquareText className="h-5 w-5" />
-        <span className="text-[12px] font-bold">追问证据</span>
-        {messages.length > 0 && <span className="mono rounded-full bg-black/10 px-1.5 py-0.5 text-[9px] opacity-80">{messages.length}</span>}
+        <MessageSquareText className="h-5 w-5 shrink-0" />
+        {/* 默认只留图标，避免遮挡右下角内容；悬停 / 聚焦时展开文字 */}
+        <span className="max-w-0 overflow-hidden whitespace-nowrap text-[13px] font-bold transition-all duration-200 group-hover:max-w-[96px] group-focus-visible:max-w-[96px]">
+          追问证据
+        </span>
+        {messages.length > 0 && <span className="mono rounded-full bg-black/10 px-1.5 py-0.5 text-[12px] opacity-80">{messages.length}</span>}
       </button>
     );
   }

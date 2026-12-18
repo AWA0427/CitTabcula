@@ -30,6 +30,7 @@ export function DashboardTab({
   onEvidence,
   onExpand,
   onGoEvidence,
+  onGoCritic,
   hoveredClaimId,
   onHoverClaim,
 }: {
@@ -37,6 +38,8 @@ export function DashboardTab({
   onEvidence: (claimId: string) => void;
   onExpand: (chart: ChartSpec) => void;
   onGoEvidence: () => void;
+  /** KPI 缺基期时跳到质疑室 */
+  onGoCritic?: () => void;
   hoveredClaimId?: string | null;
   onHoverClaim?: (claimId: string | null) => void;
 }) {
@@ -58,7 +61,7 @@ export function DashboardTab({
     <div className="fade-in space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {analysis.kpis.map((kpi, index) => (
-          <KpiCard key={kpi.id} kpi={kpi} index={index} onEvidence={onEvidence} />
+          <KpiCard key={kpi.id} kpi={kpi} index={index} onEvidence={onEvidence} onMissingBaseline={onGoCritic} />
         ))}
       </div>
 
@@ -69,13 +72,12 @@ export function DashboardTab({
               <div className="flex flex-wrap items-center gap-2">
                 <span className="label">高管摘要</span>
                 <span className="chip chip-verified"><CheckCircle2 className="h-2.5 w-2.5" /> 仅含已核验主张</span>
-                <span className="text-[9px] text-[var(--muted-2)]">AI 生成 · 请核对原始证据</span>
+                <span className="text-[12px] text-[var(--muted-2)]">AI 生成 · 请核对原始证据</span>
               </div>
-              <span className="mono text-[9px] text-[var(--muted-2)]">健康度 {analysis.healthScore}/100</span>
             </div>
-            <div className="grid gap-4 p-4 sm:grid-cols-[1fr_150px]">
+            <div className="grid gap-4 p-4 sm:grid-cols-[1fr_168px]">
               <div>
-                <p className="text-[12px] leading-7 text-[var(--ink-soft)]">{analysis.summary}</p>
+                <p className="text-[15px] leading-7 text-[var(--ink-soft)]">{analysis.summary}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {analysis.insights.slice(0, 3).map((insight) => (
                     <button
@@ -91,14 +93,11 @@ export function DashboardTab({
               </div>
               <div className="flex flex-col justify-between border-l border-[var(--line)] pl-4">
                 <div>
-                  <p className="metric-sm text-[var(--verified)]">{percent(analysis.safety.citationCoverage)}</p>
-                  <p className="mt-1 text-[9px] text-[var(--muted)]">引用覆盖率</p>
+                  <p className="metric-sm text-[var(--ink)]">{analysis.healthScore}<span className="text-[13px] font-semibold text-[var(--muted)]">/100</span></p>
+                  <p className="mt-1 text-[12px] text-[var(--muted)]">报告健康度</p>
+                  <p className="mt-2 text-[12px] leading-5 text-[var(--muted-2)]">引用覆盖与拦截明细见右侧发布闸门</p>
                 </div>
-                <div className="mt-3">
-                  <p className="metric-sm text-[var(--warning)]">{analysis.safety.blockedClaims}</p>
-                  <p className="mt-1 text-[9px] text-[var(--muted)]">条结论被拦截</p>
-                </div>
-                <button type="button" onClick={onGoEvidence} className="mt-3 inline-flex items-center gap-1 text-[9px] font-semibold text-[var(--accent)]">
+                <button type="button" onClick={onGoEvidence} className="mt-3 inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--accent)]">
                   检查证据链 <ArrowRight className="h-3 w-3" />
                 </button>
               </div>
@@ -115,8 +114,8 @@ export function DashboardTab({
             <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3">
               <div>
                 <span className="label">洞察</span>
-                <h3 className="mt-0.5 font-serif text-[15px] font-bold">这些数字意味着什么</h3>
-                <p className="mt-0.5 text-[9px] text-[var(--muted-2)]">AI 生成 · 请核对原始证据</p>
+                <h3 className="mt-0.5 font-serif text-[18px] font-bold">这些数字意味着什么</h3>
+                <p className="mt-0.5 text-[12px] text-[var(--muted-2)]">AI 生成 · 请核对原始证据</p>
               </div>
               <button type="button" className="btn btn-quiet btn-sm" onClick={() => setShowAllInsights((value) => !value)}>
                 {showAllInsights ? '收起' : `全部 ${analysis.insights.length} 条`}
@@ -128,13 +127,13 @@ export function DashboardTab({
                   <span className="mono mt-0.5 text-[10px] text-[var(--muted-2)]">{String(index + 1).padStart(2, '0')}</span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="text-[12px] font-bold">{insight.title}</h4>
+                      <h4 className="text-[15px] font-bold">{insight.title}</h4>
                       <span className={cn('chip', insight.impact === 'high' ? 'chip-danger' : insight.impact === 'medium' ? 'chip-warning' : '')}>
                         {insight.impact === 'high' ? '高影响' : insight.impact === 'medium' ? '中影响' : '低影响'}
                       </span>
-                      <span className="text-[9px] text-[var(--muted)]">{insight.category}</span>
+                      <span className="text-[12px] text-[var(--muted)]">{insight.category}</span>
                     </div>
-                    <p className="mt-1.5 text-[11px] leading-6 text-[var(--muted)]">{insight.body}</p>
+                    <p className="mt-1.5 text-[15px] leading-7 text-[var(--muted)]">{insight.body}</p>
                     <div className="mt-2 flex flex-wrap gap-1">
                       {insight.claimIds.map((id) => (
                         <button key={id} type="button" onClick={() => onEvidence(id)} className="evidence-ref mono text-[9px] text-[var(--muted)]">
@@ -153,8 +152,8 @@ export function DashboardTab({
             <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3">
               <div>
                 <span className="label">行动</span>
-                <h3 className="mt-0.5 font-serif text-[15px] font-bold">把结论落到下一步</h3>
-                <p className="mt-0.5 text-[9px] text-[var(--muted-2)]">AI 生成 · 请核对原始证据</p>
+                <h3 className="mt-0.5 font-serif text-[18px] font-bold">把结论落到下一步</h3>
+                <p className="mt-0.5 text-[12px] text-[var(--muted-2)]">AI 生成 · 请核对原始证据</p>
               </div>
               <span className="mono text-[9px] text-[var(--muted-2)]">{actions.filter((item) => item.status === 'completed').length}/{actions.length}</span>
             </div>
@@ -241,6 +240,9 @@ function AuditHero({ analysis, onEvidence }: { analysis: AnalysisResult; onEvide
   const blocked = analysis.claims.find((claim) => claim.status === 'unsupported' || claim.status === 'conflict')
     ?? analysis.claims.find((claim) => claim.status === 'partial');
   const verified = analysis.claims.filter((claim) => claim.status === 'verified').length;
+  const credibilityIssues = analysis.credibility
+    ? [...analysis.credibility.blockers, ...analysis.credibility.warnings].slice(0, 4)
+    : [];
   const stats = [
     { label: '总主张', value: analysis.claims.length, tone: '' },
     { label: '引用覆盖', value: percent(analysis.safety.citationCoverage), tone: 'verified' },
@@ -252,30 +254,35 @@ function AuditHero({ analysis, onEvidence }: { analysis: AnalysisResult; onEvide
       <div className="grid gap-4 p-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-[10px] font-semibold tracking-[0.08em] text-[var(--accent)]">审计结论</p>
-            <span className="text-[9px] text-[var(--muted-2)]">AI 生成 · 请核对原始证据</span>
+            <p className="label text-[var(--accent)]">可信度与基准</p>
+            <span className="text-[12px] text-[var(--muted-2)]">由质疑与修复结果计算，不重复摘要</span>
           </div>
-          <p className="mt-2 max-w-3xl text-[13px] leading-7 text-[var(--ink-soft)]">{analysis.summary}</p>
-          {analysis.tokenUsage && analysis.tokenUsage.total > 0 && (
-            <p className="mono mt-2 text-[9px] text-[var(--muted-2)]">
-              本次分析消耗 {analysis.tokenUsage.total.toLocaleString('zh-CN')} tokens，约 {analysis.tokenUsage.estimatedCostUSD.toFixed(6)} USD（估算）
-            </p>
-          )}
-          {analysis.credibility && (
-            <div
-              className="mt-2 flex flex-wrap items-center gap-2"
-              title={[...analysis.credibility.blockers, ...analysis.credibility.warnings].slice(0, 2).join('；') || undefined}
-            >
+          {analysis.credibility ? (
+            <div className="mt-3">
               <span className={cn('chip', analysis.credibility.score < 70 ? 'chip-warning' : 'chip-verified')}>
                 可信度 {analysis.credibility.score}/100{analysis.credibility.score < 70 && ' · 低于 70，建议复核'}
               </span>
-              {[...analysis.credibility.blockers, ...analysis.credibility.warnings].slice(0, 2).map((text, index) => (
-                <span key={index} className="text-[9px] text-[var(--muted-2)]">{text}</span>
-              ))}
+              {credibilityIssues.length > 0 && (
+                <ul className="mt-2 space-y-1">
+                  {credibilityIssues.map((text) => (
+                    <li key={text} className="flex items-start gap-2 text-[13px] leading-6 text-[var(--muted)]">
+                      <span className="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-[var(--muted-2)]" aria-hidden="true" />
+                      {text}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
+          ) : (
+            <p className="mt-3 text-[13px] leading-6 text-[var(--muted)]">本次分析没有生成可信度评分。</p>
+          )}
+          {analysis.tokenUsage && analysis.tokenUsage.total > 0 && (
+            <p className="mono mt-3 text-[12px] text-[var(--muted-2)]">
+              本次分析消耗 {analysis.tokenUsage.total.toLocaleString('zh-CN')} tokens，约 {analysis.tokenUsage.estimatedCostUSD.toFixed(6)} USD（估算）
+            </p>
           )}
           {analysis.benchmarkGaps && analysis.benchmarkGaps.filter((gap) => gap.verdict !== 'no-benchmark').length > 0 && (
-            <div className="mt-2 flex flex-wrap items-center gap-2" title="依据内置基准库的数值区间判定；定性指标不参与">
+            <div className="mt-3 flex flex-wrap items-center gap-2" title="依据内置基准库的数值区间判定；定性指标不参与">
               {analysis.benchmarkGaps
                 .filter((gap) => gap.verdict !== 'no-benchmark')
                 .slice(0, 3)
@@ -291,9 +298,9 @@ function AuditHero({ analysis, onEvidence }: { analysis: AnalysisResult; onEvide
             </div>
           )}
           {blocked && (
-            <button type="button" className="mt-3 flex max-w-2xl items-start gap-2 rounded-lg border border-[#d8b06a] bg-[#fff8e8] px-3 py-2 text-left" onClick={() => onEvidence(blocked.id)}>
-              <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9a5a16]" />
-              <span className="text-[10px] leading-5 text-[#7a4310]"><b>被拦截：</b>{blocked.text}<span className="ml-1 underline">打开证据</span></span>
+            <button type="button" className="mt-3 flex max-w-2xl items-start gap-2 rounded-lg border border-[var(--warning-border)] bg-[var(--warning-bg)] px-3 py-2 text-left" onClick={() => onEvidence(blocked.id)}>
+              <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--warning-ink-strong)]" />
+              <span className="text-[13px] leading-6 text-[var(--warning-ink)]"><b>被拦截：</b>{blocked.text}<span className="ml-1 underline">打开证据</span></span>
             </button>
           )}
         </div>
@@ -301,7 +308,7 @@ function AuditHero({ analysis, onEvidence }: { analysis: AnalysisResult; onEvide
           {stats.map((stat) => (
             <button key={stat.label} type="button" className="rounded-xl border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2 text-left" onClick={() => analysis.claims[0] && onEvidence(analysis.claims[0].id)}>
               <span className="block text-[9px] text-[var(--muted)]">{stat.label}</span>
-              <span className={cn('mono mt-1 block text-[22px] font-bold', stat.tone === 'warning' ? 'text-[#9a5a16]' : stat.tone === 'verified' ? 'text-[var(--verified)]' : 'text-[var(--ink)]')}>{stat.value}</span>
+              <span className={cn('mono mt-1 block text-[22px] font-bold', stat.tone === 'warning' ? 'text-[var(--warning-ink-strong)]' : stat.tone === 'verified' ? 'text-[var(--verified)]' : 'text-[var(--ink)]')}>{stat.value}</span>
             </button>
           ))}
         </div>
@@ -328,8 +335,8 @@ function ClaimTable({
     <section className="panel overflow-hidden">
       <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3">
         <div>
-          <p className="text-[10px] font-semibold tracking-[0.08em] text-[var(--accent)]">证据链主张</p>
-          <h3 className="mt-0.5 font-serif text-[15px] font-bold">每条结论都能点开</h3>
+          <p className="label text-[var(--accent)]">证据链主张</p>
+          <h3 className="mt-0.5 font-serif text-[18px] font-bold">每条结论都能点开</h3>
         </div>
         <span className="mono text-[9px] text-[var(--muted)]">{analysis.claims.length} 条</span>
       </div>
@@ -384,8 +391,8 @@ function ActionRow({ action, onToggle, onEvidence }: { action: ActionItem; onTog
         {done ? <Check className="h-3 w-3" /> : active ? <span className="h-1.5 w-1.5 rounded-full bg-current" /> : <Check className="h-3 w-3 opacity-0" />}
       </button>
       <div className="min-w-0 flex-1">
-        <p className={cn('text-[11px] font-semibold', done && 'text-[var(--muted)] line-through')}>{action.task}</p>
-        <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[9px] text-[var(--muted)]">
+        <p className={cn('text-[15px] font-semibold', done && 'text-[var(--muted)] line-through')}>{action.task}</p>
+        <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[12px] text-[var(--muted)]">
           <span>{action.owner}</span>
           <span>·</span>
           <span className="inline-flex items-center gap-1"><Clock3 className="h-2.5 w-2.5" /> {action.deadline}</span>
@@ -407,15 +414,15 @@ function BlockedNotice({ analysis, onEvidence }: { analysis: AnalysisResult; onE
     ?? analysis.claims.find((claim) => claim.status === 'partial');
   if (!blocked) return null;
   return (
-    <section className="mb-4 flex flex-col gap-3 rounded-xl border border-[#d8b06a] bg-[#fff8e8] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <section className="mb-4 flex flex-col gap-3 rounded-xl border border-[var(--warning-border)] bg-[var(--warning-bg)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-start gap-3">
-        <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#9a5a16]" />
+        <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--warning-ink-strong)]" />
         <div>
-          <p className="text-[11px] font-bold text-[#7a4310]">先看被拦截的主张：{blocked.text}</p>
-          <p className="mt-1 text-[10px] leading-5 text-[#8a642c]">{blocked.criticNote || '缺少可核验的基期、分母或公式，暂不进入摘要'}</p>
+          <p className="text-[15px] font-bold text-[var(--warning-ink)]">先看被拦截的主张：{blocked.text}</p>
+          <p className="mt-1 text-[13px] leading-6 text-[var(--warning-ink-muted)]">{blocked.criticNote || '缺少可核验的基期、分母或公式，暂不进入摘要'}</p>
         </div>
       </div>
-      <button type="button" className="btn btn-ghost btn-sm shrink-0 border-[#d8b06a] text-[#7a4310]" onClick={() => onEvidence(blocked.id)}>
+      <button type="button" className="btn btn-ghost btn-sm shrink-0 border-[var(--warning-border)] text-[var(--warning-ink)]" onClick={() => onEvidence(blocked.id)}>
         打开证据账单 <ArrowRight className="h-3 w-3" />
       </button>
     </section>
@@ -434,7 +441,7 @@ function ToolTrace({ analysis }: { analysis: AnalysisResult }) {
       <div className="flex items-center justify-between">
         <div>
           <span className="label">工具调用</span>
-          <h3 className="mt-0.5 font-serif text-[15px] font-bold">工具调用</h3>
+          <h3 className="mt-0.5 font-serif text-[18px] font-bold">工具调用</h3>
         </div>
         <Wrench className="h-4 w-4 text-[var(--muted)]" />
       </div>

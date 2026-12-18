@@ -73,8 +73,8 @@ export function WorkspaceV2() {
           <div>
             <div className="kicker">开始分析</div>
             <h1 className="display-md mt-3">把材料放进来，开始查证据</h1>
-            <p className="mt-2 max-w-xl text-[12px] leading-6 text-[var(--muted)]">
-              支持粘贴文本、上传 .txt / .md / .csv没有 API Key 也能先看示例
+            <p className="mt-2 max-w-xl text-[15px] leading-7 text-[var(--muted)]">
+              支持粘贴文本、上传 .txt / .md / .csv；没有 API Key 也能先看示例。
             </p>
           </div>
           <div className="flex items-center gap-2 text-[10px] text-[var(--muted)]">
@@ -163,6 +163,7 @@ export function WorkspaceV2() {
           onEvidence={openClaim}
           onExpand={setZoomChart}
           onGoEvidence={() => setTab('evidence')}
+          onGoCritic={() => setTab('critic')}
           hoveredClaimId={hoveredClaimId}
           onHoverClaim={setHoveredClaimId}
         />
@@ -184,6 +185,7 @@ export function WorkspaceV2() {
         hoveredClaimId={hoveredClaimId}
         onHoverClaim={setHoveredClaimId}
         onClose={() => setClaimId(null)}
+        onNavigate={(id) => setClaimId(id)}
         onOpenSource={() => {
           setClaimId(null);
           setTab('source');

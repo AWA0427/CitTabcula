@@ -13,6 +13,8 @@ interface EvidenceDrawerProps {
   hoveredClaimId?: string | null;
   /** 悬停原文卡片时回调，让左侧指标行反向高亮 */
   onHoverClaim?: (claimId: string | null) => void;
+  /** 在抽屉内切换到上一条 / 下一条主张；未传时不显示切换控件 */
+  onNavigate?: (claimId: string) => void;
 }
 
 export function EvidenceDrawer({
@@ -22,6 +24,7 @@ export function EvidenceDrawer({
   onOpenSource,
   hoveredClaimId,
   onHoverClaim,
+  onNavigate,
 }: EvidenceDrawerProps) {
   const claim = useMemo(() => analysis.claims.find((item) => item.id === claimId) ?? null, [analysis, claimId]);
   const evidence = useMemo(
@@ -44,19 +47,42 @@ export function EvidenceDrawer({
     if (source.content.slice(start, end) !== quote) return null;
     return { before: source.content.slice(0, start), quote, after: source.content.slice(end) };
   }, [evidence, analysis.sources]);
-  const related洞察 = useMemo(
+  const relatedInsights = useMemo(
     () => analysis.insights.filter((item) => item.claimIds.includes(claimId ?? '')),
     [analysis, claimId],
   );
-  const related行动 = useMemo(
+  const relatedActions = useMemo(
     () => analysis.actions.filter((item) => item.claimId === claimId),
     [analysis, claimId],
   );
+  /** 证据所属材料；用于「材料时间」而不是整次分析时间 */
+  const sourceDoc = useMemo(
+    () => analysis.sources.find((item) => item.id === evidence?.sourceId) ?? analysis.sources[0] ?? null,
+    [analysis.sources, evidence?.sourceId],
+  );
+  /** 抽屉内连续核查：上一条 / 下一条 */
+  const claimIndex = useMemo(() => analysis.claims.findIndex((item) => item.id === claimId), [analysis.claims, claimId]);
+  const prevClaimId = claimIndex > 0 ? analysis.claims[claimIndex - 1].id : null;
+  const nextClaimId = claimIndex >= 0 && claimIndex < analysis.claims.length - 1 ? analysis.claims[claimIndex + 1].id : null;
 
   useEffect(() => {
     if (!claimId) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (!onNavigate) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      if (event.key === 'ArrowDown' && nextClaimId) {
+        event.preventDefault();
+        onNavigate(nextClaimId);
+      }
+      if (event.key === 'ArrowUp' && prevClaimId) {
+        event.preventDefault();
+        onNavigate(prevClaimId);
+      }
     };
     window.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
@@ -64,7 +90,7 @@ export function EvidenceDrawer({
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
     };
-  }, [claimId, onClose]);
+  }, [claimId, onClose, onNavigate, nextClaimId, prevClaimId]);
 
   // F14：打开时把焦点交给关闭按钮；关闭时还给触发元素
   useEffect(() => {
@@ -98,6 +124,28 @@ export function EvidenceDrawer({
       : claim.status === 'conflict'
         ? '确认冲突来源，选择唯一口径'
         : '补充基期、分母或可核验的原文段落';
+
+  /** 可信度构成：把「置信度」拆成引用 / 公式 / 口径三项可核对的信号，不编造百分比 */
+  const trustFactors = [
+    {
+      label: '引用',
+      state: anchor ? '通过' : evidence ? '待补' : '缺失',
+      chip: anchor ? 'chip-verified' : 'chip-warning',
+      note: anchor ? '引文可在原文中逐字定位' : evidence ? '引文未能逐字定位，暂按整段引用' : '没有关联证据',
+    },
+    {
+      label: '公式',
+      state: claim.formula ? '通过' : '不适用',
+      chip: claim.formula ? 'chip-verified' : '',
+      note: claim.formula ? '由确定性计算器复算，不经模型自由生成' : '原文直接引用，无需复算',
+    },
+    {
+      label: '口径',
+      state: claim.status === 'verified' ? '通过' : claim.status === 'partial' ? '待补' : '未通过',
+      chip: claim.status === 'verified' ? 'chip-verified' : claim.status === 'partial' ? 'chip-warning' : 'chip-danger',
+      note: claim.status === 'verified' ? '未发现基期、分母或因果问题' : claim.criticNote ?? '需要补充基期、分母或原文凭证',
+    },
+  ];
 
   return (
     <>
@@ -134,7 +182,7 @@ export function EvidenceDrawer({
               <span className="quote-mark absolute left-2 top-2" aria-hidden="true">
                 “
               </span>
-              <p className="whitespace-pre-wrap text-[12px] leading-7 text-[var(--ink-soft)]">
+              <p className="whitespace-pre-wrap text-[15px] leading-7 text-[var(--ink-soft)]">
                 {anchor ? (
                   <>
                     {anchor.before}
@@ -171,7 +219,7 @@ export function EvidenceDrawer({
               <div><span className="text-[var(--muted)]">来源文件</span><p className="mt-0.5 font-semibold">{evidence?.sourceName ?? analysis.sources[0]?.name ?? '未定位'}</p></div>
               <div><span className="text-[var(--muted)]">段落定位</span><p className="mono mt-0.5">{evidence?.locator ?? '未定位'}</p></div>
               <div><span className="text-[var(--muted)]">检索方式</span><p className="mt-0.5">{methodLabel}</p></div>
-              <div><span className="text-[var(--muted)]">提取时间</span><p className="mt-0.5">{new Date(analysis.createdAt).toLocaleString('zh-CN')}</p></div>
+              <div><span className="text-[var(--muted)]">{sourceDoc?.createdAt ? '材料时间' : '分析时间'}</span><p className="mt-0.5">{new Date(sourceDoc?.createdAt ?? analysis.createdAt).toLocaleString('zh-CN')}</p></div>
               <div><span className="text-[var(--muted)]">置信度</span><p className="mono mt-0.5">{confidence}%</p></div>
               <div><span className="text-[var(--muted)]">证据强度</span><p className="mt-0.5">{strength}</p></div>
             </div>
@@ -191,8 +239,8 @@ export function EvidenceDrawer({
                 </div>
               </div>
             ) : (
-              <div className="border border-dashed border-[var(--line-strong)] p-4 text-[11px] leading-relaxed text-[var(--muted)]">
-                该主张为原文直接引用，没有经过二次计算系统已比对引文与数值是否一致
+              <div className="border border-dashed border-[var(--line-strong)] p-4 text-[13px] leading-relaxed text-[var(--muted)]">
+                该主张为原文直接引用，没有经过二次计算；系统已比对引文与数值是否一致
               </div>
             )}
           </section>
@@ -212,23 +260,32 @@ export function EvidenceDrawer({
                 }}
               />
             </div>
-            <p className="mt-2 text-[10px] leading-relaxed text-[var(--muted)]">
+            <p className="mt-2 text-[13px] leading-relaxed text-[var(--muted)]">
               {claim.status === 'verified'
                 ? '引文与数值通过确定性校验；公式类主张同时通过复算'
                 : claim.criticNote ?? '该主张需要补充原始凭证后再发布'}
             </p>
+            <div className="mt-3 space-y-1.5">
+              {trustFactors.map((factor) => (
+                <div key={factor.label} className="flex items-start gap-2 border border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-2">
+                  <span className="w-10 shrink-0 text-[12px] font-bold text-[var(--ink-soft)]">{factor.label}</span>
+                  <span className={cn('chip shrink-0', factor.chip)}>{factor.state}</span>
+                  <span className="text-[12px] leading-5 text-[var(--muted)]">{factor.note}</span>
+                </div>
+              ))}
+            </div>
             {claim.status !== 'verified' && (
-              <div className="mt-2 border border-[#d8b06a] bg-[#fff8e8] px-3 py-2 text-[11px] leading-5 text-[#7a4310]">
+              <div className="mt-2 border border-[var(--warning-border)] bg-[var(--warning-bg)] px-3 py-2 text-[13px] leading-6 text-[var(--warning-ink)]">
                 <b>补证建议：</b>{fix}
               </div>
             )}
           </section>
 
-          {related洞察.length > 0 && (
+          {relatedInsights.length > 0 && (
             <section>
               <span className="label">关联洞察</span>
               <div className="mt-2 space-y-2">
-                {related洞察.map((insight) => (
+                {relatedInsights.map((insight) => (
                   <div key={insight.id} className="border-l-2 border-[var(--accent)] bg-[var(--surface-2)] px-3 py-2">
                     <p className="text-[11px] font-bold">{insight.title}</p>
                     <p className="mt-1 line-clamp-3 text-[10px] leading-relaxed text-[var(--muted)]">{insight.body}</p>
@@ -238,11 +295,11 @@ export function EvidenceDrawer({
             </section>
           )}
 
-          {related行动.length > 0 && (
+          {relatedActions.length > 0 && (
             <section>
               <span className="label">关联待办</span>
               <div className="mt-2 space-y-2">
-                {related行动.map((action) => (
+                {relatedActions.map((action) => (
                   <div key={action.id} className="flex items-start justify-between gap-3 border border-[var(--line)] p-3">
                     <div>
                       <p className="text-[11px] font-semibold">{action.task}</p>
@@ -275,7 +332,35 @@ export function EvidenceDrawer({
         </div>
 
         <footer className="flex items-center justify-between gap-3 border-t border-[var(--line)] px-5 py-3">
-          <span className="text-[10px] text-[var(--muted-2)]">证据可追溯到原文</span>
+          {onNavigate ? (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                disabled={!prevClaimId}
+                onClick={() => prevClaimId && onNavigate(prevClaimId)}
+                aria-label="上一条证据"
+                title="上一条（↑）"
+              >
+                ↑ 上一条
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                disabled={!nextClaimId}
+                onClick={() => nextClaimId && onNavigate(nextClaimId)}
+                aria-label="下一条证据"
+                title="下一条（↓）"
+              >
+                下一条 ↓
+              </button>
+              <span className="mono ml-1 text-[12px] text-[var(--muted-2)]">
+                {claimIndex + 1} / {analysis.claims.length}
+              </span>
+            </div>
+          ) : (
+            <span className="text-[12px] text-[var(--muted-2)]">证据可追溯到原文</span>
+          )}
           {onOpenSource && (
             <button type="button" className="btn btn-ghost btn-sm" onClick={onOpenSource}>
               <ArrowUpRight className="h-3 w-3" /> 在原文中定位

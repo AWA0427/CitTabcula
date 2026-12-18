@@ -33,6 +33,12 @@
   --verified-soft: color-mix(in srgb, var(--verified) 10%, transparent);
   --warning: #8a5100;
   --warning-soft: color-mix(in srgb, var(--warning) 12%, transparent);
+  /* 警告条专用：边框 / 底 / 正文 / 强调 / 次要，五档配套使用 */
+  --warning-border: #d8b06a;
+  --warning-bg: #fff8e8;
+  --warning-ink: #7a4310;
+  --warning-ink-strong: #9a5a16;
+  --warning-ink-muted: #8a642c;
   --danger: #ba1a1a;
   --danger-soft: color-mix(in srgb, var(--danger) 10%, transparent);
   --info: #3b5ba9;
@@ -67,6 +73,12 @@
   --verified-soft: color-mix(in srgb, var(--verified) 13%, transparent);
   --warning: #ffb95c;
   --warning-soft: color-mix(in srgb, var(--warning) 13%, transparent);
+  /* 暗色下警告条改为深底浅字，避免沿用亮黄底 */
+  --warning-border: color-mix(in srgb, var(--warning) 46%, var(--line));
+  --warning-bg: color-mix(in srgb, var(--warning) 14%, var(--surface));
+  --warning-ink: #ffd08a;
+  --warning-ink-strong: var(--warning);
+  --warning-ink-muted: color-mix(in srgb, var(--warning) 78%, var(--muted));
   --danger: #ffb4ab;
   --danger-soft: color-mix(in srgb, var(--danger) 13%, transparent);
   --info: #adc6ff;
@@ -83,6 +95,11 @@
   --verified: #047857;
   --warning: #92400e;
   --danger: #991b1b;
+  --warning-border: color-mix(in srgb, var(--warning) 62%, var(--line));
+  --warning-bg: color-mix(in srgb, var(--warning) 10%, var(--surface));
+  --warning-ink: var(--warning);
+  --warning-ink-strong: var(--warning);
+  --warning-ink-muted: var(--warning);
 }
 
 [data-theme="dark"][data-contrast="high"] {
@@ -90,6 +107,11 @@
   --verified: #5eead4;
   --warning: #fcd34d;
   --danger: #fca5a5;
+  --warning-border: color-mix(in srgb, var(--warning) 70%, var(--line));
+  --warning-bg: color-mix(in srgb, var(--warning) 16%, var(--surface));
+  --warning-ink: var(--warning);
+  --warning-ink-strong: var(--warning);
+  --warning-ink-muted: var(--warning);
 }
 
 * {
@@ -109,8 +131,8 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 15px;
+  line-height: 1.7;
   font-variant-numeric: tabular-nums;
 }
 
@@ -125,12 +147,6 @@ body::before {
     radial-gradient(circle at 96% 4%, color-mix(in srgb, var(--verified) 6%, transparent), transparent 28%),
     radial-gradient(circle at 50% 100%, color-mix(in srgb, var(--accent) 5%, transparent), transparent 40%);
   opacity: 0.95;
-  animation: ambient-drift 22s ease-in-out infinite alternate;
-}
-
-@keyframes ambient-drift {
-  0% { transform: translate3d(-1.5%, -1%, 0) scale(1); }
-  100% { transform: translate3d(1.5%, 1.2%, 0) scale(1.04); }
 }
 
 .hero-mesh {
@@ -143,134 +159,6 @@ body::before {
     radial-gradient(ellipse at 82% 18%, color-mix(in srgb, var(--verified) 12%, transparent), transparent 34%),
     radial-gradient(ellipse at 62% 88%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 36%);
   filter: blur(26px);
-  animation: mesh-shift 16s ease-in-out infinite alternate;
-}
-
-@keyframes mesh-shift {
-  0% { transform: translate3d(-2%, -1%, 0) scale(1); }
-  100% { transform: translate3d(3%, 2%, 0) scale(1.08); }
-}
-
-.hero-ring {
-  position: absolute;
-  pointer-events: none;
-  border: 1px solid color-mix(in srgb, var(--accent) 15%, transparent);
-  border-radius: 50%;
-  opacity: 0.7;
-}
-
-.hero-ring.one {
-  width: 520px;
-  height: 520px;
-  right: -160px;
-  top: 6%;
-  animation: ring-turn 40s linear infinite;
-}
-
-.hero-ring.two {
-  width: 300px;
-  height: 300px;
-  left: -90px;
-  bottom: 4%;
-  border-color: color-mix(in srgb, var(--verified) 13%, transparent);
-  animation: ring-turn 30s linear infinite reverse;
-}
-
-.hero-ring::before {
-  content: "";
-  position: absolute;
-  top: 12%;
-  left: 8%;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent);
-  opacity: 0.45;
-}
-
-@keyframes ring-turn {
-  to { transform: rotate(360deg); }
-}
-
-.hero-orb {
-  position: absolute;
-  pointer-events: none;
-  border-radius: 999px;
-  filter: blur(8px);
-  opacity: 0.5;
-  animation: orb-float 12s ease-in-out infinite alternate;
-}
-
-.hero-orb.one {
-  width: 120px;
-  height: 120px;
-  top: 8%;
-  right: 4%;
-  background: color-mix(in srgb, var(--accent) 20%, transparent);
-}
-
-.hero-orb.two {
-  width: 72px;
-  height: 72px;
-  bottom: 8%;
-  left: -2%;
-  background: color-mix(in srgb, var(--verified) 16%, transparent);
-  animation-delay: -3s;
-}
-
-.hero-orb.three {
-  width: 46px;
-  height: 46px;
-  top: 28%;
-  left: 44%;
-  background: color-mix(in srgb, var(--accent) 15%, transparent);
-  animation-delay: -5s;
-  animation-duration: 14s;
-}
-
-.hero-orb.four {
-  width: 26px;
-  height: 26px;
-  right: 16%;
-  bottom: 22%;
-  background: color-mix(in srgb, var(--accent) 20%, transparent);
-  animation-delay: -7s;
-  animation-duration: 10s;
-}
-
-.hero-orb.five {
-  width: 14px;
-  height: 14px;
-  left: 9%;
-  top: 18%;
-  background: color-mix(in srgb, var(--verified) 30%, transparent);
-  animation-delay: -1.5s;
-  animation-duration: 9s;
-}
-
-.hero-orb.six {
-  width: 64px;
-  height: 64px;
-  right: 8%;
-  top: 18%;
-  background: color-mix(in srgb, var(--accent) 11%, transparent);
-  animation-delay: -4s;
-  animation-duration: 16s;
-}
-
-.hero-orb.seven {
-  width: 10px;
-  height: 10px;
-  left: 58%;
-  bottom: 14%;
-  background: color-mix(in srgb, var(--accent) 32%, transparent);
-  animation-delay: -2s;
-  animation-duration: 11s;
-}
-
-@keyframes orb-float {
-  from { transform: translate3d(-10px, -16px, 0) scale(0.96); }
-  to { transform: translate3d(18px, 18px, 0) scale(1.08); }
 }
 
 .hover-lift {
@@ -545,7 +433,7 @@ h3,
   padding: 9px 18px;
   border: 1px solid transparent;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: var(--fs-meta);
   font-weight: 700;
   letter-spacing: 0.01em;
   transition:
@@ -608,7 +496,7 @@ h3,
 .btn-sm {
   min-height: 30px;
   padding: 5px 10px;
-  font-size: 11px;
+  font-size: var(--fs-label);
 }
 
 .btn-lg {
@@ -634,7 +522,7 @@ h3,
   border: 1px solid transparent;
   border-radius: 8px;
   background: var(--surface-2);
-  font-size: 10px;
+  font-size: var(--fs-label);
   font-weight: 650;
   line-height: 1.5;
   color: var(--muted);
@@ -736,7 +624,7 @@ h3,
 
 .line-no {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-label);
   color: var(--muted-2);
   text-align: right;
   user-select: none;
@@ -804,7 +692,7 @@ h3,
 .data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: var(--fs-meta);
 }
 
 .data-table th {
@@ -848,7 +736,7 @@ h3,
   border-radius: 12px;
   color: var(--ink);
   padding: 10px 12px;
-  font-size: 12px;
+  font-size: var(--fs-body);
   transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
 }
 
@@ -940,7 +828,7 @@ h3,
   border: 0;
   border-radius: 999px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-meta);
   font-weight: 650;
   transition: color 140ms ease, background-color 140ms ease;
 }
@@ -1079,7 +967,7 @@ h3,
   border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
   border-radius: 4px 16px 16px 16px;
   background: var(--surface);
-  font-size: 12px;
+  font-size: var(--fs-body);
   line-height: 1.7;
 }
 
@@ -1153,7 +1041,7 @@ h3,
 /* ---------- 长文 ---------- */
 
 .prose-editorial {
-  font-size: 14px;
+  font-size: var(--fs-body);
   line-height: 1.85;
   color: var(--ink-soft);
 }
@@ -1417,26 +1305,59 @@ html[data-ai="GROK"] .panel {
   box-shadow: none;
 }
 
-/* ---------- Step 5：最小设计系统 ---------- */
-/* 正文和辅助文字不再低于 12px；8/9/10/11px 的既有工具类统一抬升 */
-.text-\[8px\],
-.text-\[9px\],
-.text-\[10px\],
-.text-\[11px\] {
-  font-size: 12px !important;
-  line-height: 1.5 !important;
+/* ---------- 字号阶梯（5 级）----------
+   12 标签/角标 · 13 辅助/元信息 · 15 正文 · 18 小标题 · 28+ 指标
+   历史上大量 8–11px 的任意值工具类统一映射到阶梯；本文件未进入 @layer，
+   优先级天然高于 Tailwind utilities，因此不需要 !important。 */
+:root {
+  --fs-label: 12px;
+  --fs-meta: 13px;
+  --fs-body: 15px;
+  --fs-title: 18px;
+  --fs-metric: 28px;
 }
 
-.label,
-.kicker,
-.metric-label,
-.field-hint,
+.text-\[8px\],
+.text-\[9px\] {
+  font-size: var(--fs-label);
+  line-height: 1.5;
+}
+
+.text-\[10px\] {
+  font-size: var(--fs-meta);
+  line-height: 1.6;
+}
+
+.text-\[11px\] {
+  font-size: var(--fs-meta);
+  line-height: 1.65;
+}
+
+.label {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+}
+
+.kicker {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+}
+
+.metric-label {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+}
+
+.field-hint {
+  font-size: var(--fs-label);
+}
+
 .field-label {
-  font-size: 12px;
+  font-size: var(--fs-label);
 }
 
 .data-table th {
-  font-size: 12px;
+  font-size: var(--fs-label);
 }
 
 .container-wide {
