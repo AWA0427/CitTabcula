@@ -50,23 +50,41 @@ app.use((_req, res, next) => {
   next();
 });
 
-// 简单的内存限流：足够防止评审期间的误触/恶意刷接口，不需要引入 Redis
+// 简单的内存限流：按端点分桶，足够防止评审期间的误触/恶意刷接口，不需要引入 Redis
 const buckets = new Map<string, { count: number; resetAt: number }>();
-function rateLimit(req: Request, res: Response, next: () => void): void {
-  const key = req.ip || 'unknown';
-  const now = Date.now();
-  const bucket = buckets.get(key);
-  if (!bucket || bucket.resetAt < now) {
-    buckets.set(key, { count: 1, resetAt: now + 60_000 });
+const RATE_WINDOW_MS = 60_000;
+
+function rateLimit(name: string, limit: number) {
+  return (req: Request, res: Response, next: () => void): void => {
+    const key = `${name}:${req.ip || 'unknown'}`;
+    const now = Date.now();
+    let bucket = buckets.get(key);
+    if (!bucket || bucket.resetAt <= now) {
+      bucket = { count: 0, resetAt: now + RATE_WINDOW_MS };
+      buckets.set(key, bucket);
+    }
+    bucket.count += 1;
+    if (bucket.count > limit) {
+      const retryAfter = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
+      res.setHeader('Retry-After', String(retryAfter));
+      res.status(429).json({ error: '请求过于频繁，请稍后再试' });
+      return;
+    }
     next();
-    return;
+  };
+}
+
+// 分析结果幂等缓存：同一 Idempotency-Key 重放已成功的 result，不重跑分析（上限 30 条，按插入顺序淘汰）
+const IDEMPOTENCY_STORE_LIMIT = 30;
+const idempotencyStore = new Map<string, AnalysisResult>();
+function rememberIdempotent(key: string, result: AnalysisResult): void {
+  if (idempotencyStore.has(key)) idempotencyStore.delete(key);
+  idempotencyStore.set(key, result);
+  while (idempotencyStore.size > IDEMPOTENCY_STORE_LIMIT) {
+    const oldest = idempotencyStore.keys().next().value;
+    if (oldest === undefined) break;
+    idempotencyStore.delete(oldest);
   }
-  bucket.count += 1;
-  if (bucket.count > 30) {
-    res.status(429).json({ error: '请求过于频繁，请稍后再试' });
-    return;
-  }
-  next();
 }
 
 // 服务端权威分析结果缓存：/api/chat 优先据此取回，避免信任客户端回传的整份 analysis
@@ -145,7 +163,7 @@ app.get('/api/config', (_req, res) => {
   });
 });
 
-app.post('/api/auth/login', rateLimit, (req: Request, res: Response) => {
+app.post('/api/auth/login', rateLimit('auth-login', 10), (req: Request, res: Response) => {
   const { username, password } = req.body as { username?: string; password?: string };
   if (!username || !password) {
     res.status(400).json({ ok: false, error: '请输入账号和密码' });
@@ -161,7 +179,7 @@ app.post('/api/auth/login', rateLimit, (req: Request, res: Response) => {
   res.json({ ok: true, user });
 });
 
-app.post('/api/auth/register', rateLimit, (req: Request, res: Response) => {
+app.post('/api/auth/register', rateLimit('auth-register', 10), (req: Request, res: Response) => {
   const { username, password, displayName } = req.body as { username?: string; password?: string; displayName?: string };
   if (!username || !password) {
     res.status(400).json({ ok: false, error: '请输入账号和密码' });
@@ -189,7 +207,7 @@ app.post('/api/auth/logout', (req: Request, res: Response) => {
   res.json({ ok: true });
 });
 
-app.post('/api/test-key', rateLimit, async (req: Request, res: Response) => {
+app.post('/api/test-key', rateLimit('test-key', 10), async (req: Request, res: Response) => {
   const body = req.body as { clientKey?: string; baseUrl?: string; model?: string };
   const config = resolveLLMConfig({
     clientKey: typeof body.clientKey === 'string' ? body.clientKey : undefined,
@@ -235,7 +253,7 @@ app.get('/api/demo-cases', (_req, res) => {
   });
 });
 
-app.post('/api/analyze', rateLimit, async (req: Request, res: Response) => {
+app.post('/api/analyze', rateLimit('analyze', 8), async (req: Request, res: Response) => {
   const body = req.body as Partial<AnalyzeRequest> & { demoCaseId?: string };
   const demoCaseId = typeof body.demoCaseId === 'string' ? body.demoCaseId : undefined;
   const hasText = typeof body.text === 'string' && body.text.trim().length >= 8;
@@ -251,6 +269,20 @@ app.post('/api/analyze', rateLimit, async (req: Request, res: Response) => {
   if (!demoCaseId && authRequired() && !currentUser(req)) {
     res.status(401).json({ error: '请先登录，再分析自己的材料示例案例不需要登录' });
     return;
+  }
+
+  // 幂等键：命中已成功缓存的结果时按 SSE 格式回放 result + done，不重跑分析、不重复写权威缓存
+  const rawIdempotencyKey = req.headers['idempotency-key'];
+  const idempotencyKey = typeof rawIdempotencyKey === 'string' && rawIdempotencyKey.trim() ? rawIdempotencyKey.trim() : null;
+  if (idempotencyKey) {
+    const cached = idempotencyStore.get(idempotencyKey);
+    if (cached) {
+      initSSE(res);
+      sendEvent(res, { type: 'result', data: cached });
+      sendEvent(res, { type: 'done' });
+      endSSE(res);
+      return;
+    }
   }
 
   initSSE(res);
@@ -317,6 +349,7 @@ app.post('/api/analyze', rateLimit, async (req: Request, res: Response) => {
     if (closed) return;
     // 缓存服务端权威结果（demo / live / local 及降级本地分支统一在此落库）
     rememberAnalysis(result);
+    if (idempotencyKey) rememberIdempotent(idempotencyKey, result);
     sendEvent(res, { type: 'result', data: result });
     sendEvent(res, { type: 'done' });
     // 只在服务端日志记录耗时和模式，不打印用户材料与 Key
@@ -335,7 +368,7 @@ app.post('/api/analyze', rateLimit, async (req: Request, res: Response) => {
   }
 });
 
-app.post('/api/chat', rateLimit, async (req: Request, res: Response) => {
+app.post('/api/chat', rateLimit('chat', 30), async (req: Request, res: Response) => {
   const body = req.body as Partial<ChatRequest>;
   if (!body.question || typeof body.question !== 'string') {
     res.status(400).json({ error: '缺少问题' });
