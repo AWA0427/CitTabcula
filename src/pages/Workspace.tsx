@@ -288,7 +288,17 @@ function AnalysisHeader({
           <button
             type="button"
             className="btn btn-ghost btn-sm"
-            onClick={() => downloadMarkdown(`${analysis.title}.md`, analysisToMarkdown(analysis))}
+            onClick={() => {
+              const credibility = analysis.credibility;
+              if (credibility && credibility.score < 70) {
+                const detail = [...credibility.blockers, ...credibility.warnings].slice(0, 2).join('；');
+                const ok = window.confirm(
+                  `可信度 ${credibility.score}/100，低于 70，建议先复核${detail ? `：${detail}` : ''}。仍要导出吗？`,
+                );
+                if (!ok) return;
+              }
+              downloadMarkdown(`${analysis.title}.md`, analysisToMarkdown(analysis));
+            }}
           >
             <Download className="h-3 w-3" /> 导出 Markdown
           </button>
