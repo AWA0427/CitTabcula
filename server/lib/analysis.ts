@@ -1037,6 +1037,9 @@ export async function runLiveAnalysis(
   });
   hooks.onStep?.(parseStep);
 
+  hooks.onStep?.(
+    step({ order: 3, stage: 'extract', title: '抽取主张', detail: '正在调用模型抽取主张…', durationMs: 0, status: 'running' }),
+  );
   const extractionStart = now();
   const aiCalls: AiCallLog[] = [];
   let extractionFailed = false;
@@ -1134,6 +1137,9 @@ export async function runLiveAnalysis(
   });
   hooks.onStep?.(verifyStep);
 
+  hooks.onStep?.(
+    step({ order: 5, stage: 'retrieve', title: '检索行业基准', detail: '正在检索行业基准…', durationMs: 0, status: 'running' }),
+  );
   const retrieveStart = now();
   const benchmarks = searchBenchmarks(retrievalQuery(request.title || extraction.title || sourceName, claims), 3);
   const retrieveStep = step({
@@ -1154,6 +1160,9 @@ export async function runLiveAnalysis(
   });
   hooks.onStep?.(retrieveStep);
 
+  hooks.onStep?.(
+    step({ order: 6, stage: 'analyze', title: '综合经营看板', detail: '正在综合经营看板…', durationMs: 0, status: 'running' }),
+  );
   const synthesisStart = now();
   let synthesisFailed = false;
   let synthesis: {
@@ -1274,6 +1283,9 @@ export async function runLiveAnalysis(
   const summary = synthesis.summary || fallback.summary;
   const effectiveInsights = insights.length > 0 ? insights : fallback.insights;
 
+  hooks.onStep?.(
+    step({ order: 7, stage: 'critic', title: '质疑官复核', detail: '质疑官正在复核…', durationMs: 0, status: 'running' }),
+  );
   const criticStart = now();
   const blocked = claims.filter((claim) => claim.status !== 'verified');
   for (const claim of blocked) {
@@ -1354,6 +1366,9 @@ export async function runLiveAnalysis(
   hooks.onStep?.(criticStep);
 
   // 证据修复回路：质疑之后、发布闸门之前，对未通过校验的主张回原文重抽取并做确定性校验
+  hooks.onStep?.(
+    step({ order: 8, stage: 'critic', title: '证据修复回路', detail: '正在回原文重抽取并校验…', durationMs: 0, status: 'running' }),
+  );
   const repairStart = now();
   let repairs: RepairAttempt[] = [];
   let fixedClaimIds: string[] = [];
