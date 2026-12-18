@@ -1031,7 +1031,19 @@ export async function runLiveAnalysis(
   try {
     extraction = await callChatJSON<ExtractionResponse>(trackedConfig, {
       system: EXTRACTION_SYSTEM,
-      user: extractionUserPrompt(wrapUntrustedData(safeText), kind, parsedCsv ? `列：${parsedCsv.headers.join(' / ')}` : undefined),
+      user: extractionUserPrompt(
+        wrapUntrustedData(safeText),
+        kind,
+        parsedCsv
+          ? [
+              `列：${parsedCsv.headers.join(' / ')}`,
+              summarizeSeries(parsedCsv.rows),
+              splitRowsForPrompt(source) ? `${splitRowsForPrompt(source)}` : '',
+            ]
+              .filter(Boolean)
+              .join('\n')
+          : undefined,
+      ),
       temperature: 0.05,
       maxTokens: 2600,
     });
