@@ -28,6 +28,7 @@ import {
   verifyUser,
 } from './lib/auth';
 import { sleep } from './lib/text';
+import { appendAudit, getAuditLog, verifyAuditChain } from './lib/audit';
 
 // 先读 .env.local，再读 .env；已存在的系统环境变量优先级最高
 dotenv.config({ path: '.env.local' });
@@ -253,6 +254,10 @@ app.get('/api/demo-cases', (_req, res) => {
   });
 });
 
+app.get('/api/audit-log', rateLimit('audit-log', 30), (_req: Request, res: Response) => {
+  res.json({ records: getAuditLog(), verification: verifyAuditChain() });
+});
+
 app.post('/api/analyze', rateLimit('analyze', 8), async (req: Request, res: Response) => {
   const body = req.body as Partial<AnalyzeRequest> & { demoCaseId?: string };
   const demoCaseId = typeof body.demoCaseId === 'string' ? body.demoCaseId : undefined;
@@ -350,6 +355,7 @@ app.post('/api/analyze', rateLimit('analyze', 8), async (req: Request, res: Resp
     // 缓存服务端权威结果（demo / live / local 及降级本地分支统一在此落库）
     rememberAnalysis(result);
     if (idempotencyKey) rememberIdempotent(idempotencyKey, result);
+    appendAudit({ action: 'analyze', actor: currentUser(req)?.username ?? 'guest', refId: result.id });
     sendEvent(res, { type: 'result', data: result });
     sendEvent(res, { type: 'done' });
     // 只在服务端日志记录耗时和模式，不打印用户材料与 Key
