@@ -13,6 +13,7 @@ import {
 import type { ActionItem, AnalysisResult, ChartSpec } from '@shared/types';
 import { AgentTrace } from '../../components/AgentTrace';
 import { ChartRenderer } from '../../components/ChartRenderer';
+import { EvidenceChainMap } from '../../components/EvidenceChainMap';
 import { KpiCard } from '../../components/KpiCard';
 import { StatusBadge } from '../../components/StatusBadge';
 import { cn, percent } from '../../lib/format';
@@ -65,15 +66,21 @@ export function DashboardTab({
         ))}
       </div>
 
+      <EvidenceChainMap analysis={analysis} onSelectClaim={onEvidence} />
+
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_336px]">
         <div className="space-y-4">
-          <section className="panel overflow-hidden">
+          <section className="panel-ledger overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] px-4 py-2.5">
               <div className="flex flex-wrap items-center gap-2">
+                <span className="folio">№ 01</span>
                 <span className="label">高管摘要</span>
                 <span className="chip chip-verified"><CheckCircle2 className="h-2.5 w-2.5" /> 仅含已核验主张</span>
                 <span className="text-[12px] text-[var(--muted-2)]">AI 生成 · 请核对原始证据</span>
               </div>
+              <span className={cn('stamp', analysis.safety.passed ? 'stamp-ok' : '')}>
+                {analysis.safety.passed ? '已核对' : '有保留'}
+              </span>
             </div>
             <div className="grid gap-4 p-4 sm:grid-cols-[1fr_168px]">
               <div>
@@ -414,15 +421,18 @@ function BlockedNotice({ analysis, onEvidence }: { analysis: AnalysisResult; onE
     ?? analysis.claims.find((claim) => claim.status === 'partial');
   if (!blocked) return null;
   return (
-    <section className="mb-4 flex flex-col gap-3 rounded-xl border border-[var(--warning-border)] bg-[var(--warning-bg)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <section className="redline mb-4 flex flex-col gap-3 rounded-xl border border-[var(--seal-border)] bg-[var(--seal-soft)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-start gap-3">
-        <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--warning-ink-strong)]" />
+        <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--seal)]" />
         <div>
-          <p className="text-[15px] font-bold text-[var(--warning-ink)]">先看被拦截的主张：{blocked.text}</p>
-          <p className="mt-1 text-[13px] leading-6 text-[var(--warning-ink-muted)]">{blocked.criticNote || '缺少可核验的基期、分母或公式，暂不进入摘要'}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-[15px] font-bold text-[var(--seal-ink)]">先看被拦截的主张：{blocked.text}</p>
+            <span className="stamp">红线拦截</span>
+          </div>
+          <p className="mt-1 text-[13px] leading-6 text-[var(--seal-ink)] opacity-85">{blocked.criticNote || '缺少可核验的基期、分母或公式，暂不进入摘要'}</p>
         </div>
       </div>
-      <button type="button" className="btn btn-ghost btn-sm shrink-0 border-[var(--warning-border)] text-[var(--warning-ink)]" onClick={() => onEvidence(blocked.id)}>
+      <button type="button" className="btn btn-ghost btn-sm shrink-0 border-[var(--seal-border)] text-[var(--seal-ink)]" onClick={() => onEvidence(blocked.id)}>
         打开证据账单 <ArrowRight className="h-3 w-3" />
       </button>
     </section>

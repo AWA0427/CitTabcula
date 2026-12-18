@@ -5,6 +5,17 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { cn } from '../../lib/format';
 import { SafetyCard } from './SafetyCard';
 
+/** 质疑规则库：type 与后端枚举对齐，便于按"本次是否触发"过滤 */
+const RULES = [
+  { type: 'target_as_actual', title: '目标当结果', body: '“计划清仓 60%”不能写成“已清仓 60%”' },
+  { type: 'unsupported', title: '引用缺失', body: '找不到连续原文，就不允许进入高管摘要' },
+  { type: 'denominator', title: '分母不清', body: '退货率、转化率的分母是订单、用户还是 GMV？' },
+  { type: 'causal', title: '因果过度', body: '渠道 ROI 高不等于该渠道带来了增量' },
+  { type: 'overclaim', title: '结论夸大', body: '把局部数据说成整体趋势，结论就不可用' },
+  { type: 'outdated', title: '数据过期', body: '引用历史区间时，必须标注时间范围' },
+  { type: 'benchmark', title: '缺基期', body: '只有同比百分比、没有去年同期绝对值，无法交叉验证' },
+];
+
 /**
  * 质疑室页签：质疑官 critics + 被拦下来的主张 + 证据修复记录
  *
@@ -58,6 +69,20 @@ export function CriticTab({ analysis, onEvidence }: { analysis: AnalysisResult; 
     recalc: '公式复算',
   };
 
+  /** 质疑官这次实际跑了哪几项检查、命中了哪几项 */
+  const checkSteps = [
+    { label: '引用', types: ['unsupported'], hit: critics.some((issue) => issue.type === 'unsupported') },
+    { label: '公式', types: [], hit: analysis.safety.numericConsistency < 100 },
+    { label: '口径', types: ['denominator', 'target_as_actual'], hit: critics.some((issue) => issue.type === 'denominator' || issue.type === 'target_as_actual') },
+    { label: '因果', types: ['causal', 'overclaim'], hit: critics.some((issue) => issue.type === 'causal' || issue.type === 'overclaim') },
+    { label: '时效', types: ['outdated'], hit: critics.some((issue) => issue.type === 'outdated') },
+  ];
+  const hitSteps = checkSteps.filter((step) => step.hit).length;
+  const triggeredRules = RULES.filter((rule) =>
+    rule.type === 'benchmark' ? (analysis.benchmarkGaps?.length ?? 0) > 0 : critics.some((issue) => issue.type === rule.type),
+  );
+  const idleRules = RULES.filter((rule) => !triggeredRules.includes(rule));
+
   const copyIssues = () => {
     const text = critics.length
       ? critics
@@ -76,17 +101,33 @@ export function CriticTab({ analysis, onEvidence }: { analysis: AnalysisResult; 
     <div className="fade-in grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
       <div className="space-y-4">
         <section className="panel p-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <div className="kicker">质疑官</div>
-              <h2 className="mt-2 font-serif text-xl font-bold">先假设结论是错的</h2>
-              <p className="mt-1 text-[15px] leading-7 text-[var(--muted)]">
-                质疑官不负责把报告写漂亮，只负责找：缺基期、分母不清、把目标当结果、因果过度。下面是它给出的质疑清单。
-              </p>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="critic-persona">
+              <span className="critic-avatar" aria-hidden="true">疑</span>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="label">质疑官 · Red Team</span>
+                  <span className="stamp">先假设它是错的</span>
+                </div>
+                <h2 className="mt-2 font-serif text-xl font-bold">先假设结论是错的</h2>
+                <p className="mt-1 text-[15px] leading-7 text-[var(--muted)]">
+                  我不负责把报告写漂亮，只负责找它哪里不能信：缺基期、分母不清、把目标当结果、因果过度。
+                </p>
+              </div>
             </div>
             <button type="button" className="btn btn-ghost btn-sm" onClick={copyIssues}>
               <Clipboard className="h-3 w-3" /> {copied ? '已复制' : '复制质疑清单'}
             </button>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="text-[12px] text-[var(--muted-2)]">本次检查 {checkSteps.length} 项，命中 {hitSteps} 项</span>
+            {checkSteps.map((step) => (
+              <span key={step.label} className={cn('critic-step', step.hit ? 'is-hit' : 'is-clean')}>
+                {step.hit ? <XCircle className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+                {step.label} · {step.hit ? '命中' : '通过'}
+              </span>
+            ))}
           </div>
 
           {critics.length > 0 && (
@@ -240,25 +281,40 @@ export function CriticTab({ analysis, onEvidence }: { analysis: AnalysisResult; 
           <div className="flex items-center justify-between">
             <div>
               <span className="label">质疑规则</span>
-              <h3 className="mt-0.5 font-serif text-[18px] font-bold">质疑官在查什么</h3>
+              <h3 className="mt-0.5 font-serif text-[18px] font-bold">
+                {triggeredRules.length > 0 ? `本次触发 ${triggeredRules.length} 条` : '本次全部通过'}
+              </h3>
             </div>
             <Filter className="h-4 w-4 text-[var(--muted)]" />
           </div>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            {[
-              ['目标当结果', '“计划清仓 60%”不能写成“已清仓 60%”'],
-              ['缺基期', '只有同比百分比、没有去年同期绝对值，不能交叉验证'],
-              ['分母不清', '退货率、转化率的分母是订单、用户还是 GMV？'],
-              ['因果过度', '渠道 ROI 高不等于该渠道带来了增量'],
-              ['口径冲突', '自然流量被计入投放 ROI，预算结论就不可用'],
-              ['引用缺失', '找不到连续原文，就不允许进入高管摘要'],
-            ].map(([title, body]) => (
-              <div key={title} className="border border-[var(--line)] bg-[var(--surface-2)] p-3">
-                <p className="text-[10px] font-bold">{title}</p>
-                <p className="mt-1 text-[9px] leading-4 text-[var(--muted)]">{body}</p>
+
+          <div className="mt-3 space-y-2">
+            {triggeredRules.map((rule) => (
+              <div key={rule.type} className="redline-note">
+                <p className="text-[13px] font-bold text-[var(--seal-ink)]">{rule.title}</p>
+                <p className="mt-1 text-[13px] leading-6 text-[var(--muted)]">{rule.body}</p>
               </div>
             ))}
+            {triggeredRules.length === 0 && (
+              <p className="text-[13px] leading-6 text-[var(--muted)]">本份材料没有触发任何质疑规则，摘要可以直接引用。</p>
+            )}
           </div>
+
+          {idleRules.length > 0 && (
+            <details className="group mt-3">
+              <summary className="cursor-pointer list-none text-[12px] text-[var(--muted-2)] transition-colors hover:text-[var(--accent)]">
+                未触发的 {idleRules.length} 条规则
+              </summary>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {idleRules.map((rule) => (
+                  <div key={rule.type} className="border border-[var(--line)] bg-[var(--surface-2)] p-3">
+                    <p className="text-[13px] font-bold text-[var(--ink)]">{rule.title}</p>
+                    <p className="mt-1 text-[12px] leading-5 text-[var(--muted)]">{rule.body}</p>
+                  </div>
+                ))}
+              </div>
+            </details>
+          )}
         </section>
       </div>
 

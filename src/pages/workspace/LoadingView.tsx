@@ -34,9 +34,9 @@ export function LoadingView({ steps, notice }: { steps: AgentStep[]; notice: str
           const done = steps.length > index;
           const running = steps.length === index;
           return (
-            <div key={label} className={cn('rounded-lg border px-2 py-2 text-center', done ? 'border-[var(--verified)] bg-[var(--verified-soft)]' : running ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--line)] bg-[var(--surface)]')}>
-              <p className="mono text-[10px] font-bold text-[var(--accent)]">{index + 1}</p>
-              <p className="mt-0.5 text-[10px] leading-4 text-[var(--muted)]">{label}</p>
+            <div key={label} className={cn('pipeline-step text-center', done ? 'is-done' : running ? 'is-live' : '')}>
+              <p className="mono text-[12px] font-bold text-[var(--accent)]">{String(index + 1).padStart(2, '0')}</p>
+              <p className="mt-0.5 text-[12px] leading-4">{label}</p>
             </div>
           );
         })}

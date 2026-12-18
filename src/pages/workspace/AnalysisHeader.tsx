@@ -57,11 +57,8 @@ export function AnalysisHeader({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="kicker">审计报告</span>
-            <span className="mono text-[9px] text-[var(--muted-2)]">{formatDate(analysis.createdAt)}</span>
-            <span className="chip chip-verified">
-              <ShieldCheck className="h-2.5 w-2.5" />
-              证据优先
-            </span>
+            <span className="mono text-[12px] text-[var(--muted-2)]">{formatDate(analysis.createdAt)}</span>
+            <span className="stamp stamp-ok">证据优先</span>
             <span className="chip">
               {analysis.mode === 'demo' ? '本地证据链' : analysis.mode === 'local' ? '本地校验' : '模型抽取'}
             </span>

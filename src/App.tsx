@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
 import { getAiVariant } from './lib/aiVariant';
 import { Landing } from './pages/Landing';
@@ -8,7 +8,18 @@ import WorkspaceV2 from './pages/workspace/index';
 import { Login } from './pages/Login';
 import { About } from './pages/About';
 
-const USE_WS_V2 = import.meta.env.VITE_WS_V2 === '1';
+/**
+ * 工作台版本：默认走 v2（拆分组件 + 证据链总览 + 质疑官人格化）。
+ * 需要回看 legacy 时用 VITE_WS_V2=0 或 URL 加 ?ws=v1。
+ */
+const USE_WS_V2 = import.meta.env.VITE_WS_V2 !== '0';
+
+function WorkspaceRoute() {
+  const [searchParams] = useSearchParams();
+  const version = searchParams.get('ws');
+  const useV2 = version === 'v2' ? true : version === 'v1' || version === 'legacy' ? false : USE_WS_V2;
+  return useV2 ? <WorkspaceV2 /> : <Workspace />;
+}
 
 const Settings = lazy(() => import('./pages/Settings').then((module) => ({ default: module.Settings })));
 
@@ -72,7 +83,7 @@ export default function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route element={<AppShell />}>
-          <Route path="/app" element={USE_WS_V2 ? <WorkspaceV2 /> : <Workspace />} />
+          <Route path="/app" element={<WorkspaceRoute />} />
           <Route path="/about" element={<About />} />
           <Route
             path="/settings"

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -13,10 +13,16 @@ import {
 import { Logo } from '../components/Logo';
 import { AuthCard } from '../components/AuthCard';
 import { useScrollReveal } from '../hooks/useScrollReveal';
+import { cn } from '../lib/format';
+
+/** 首屏演示用的 8 步流水线：第 5 步"质疑"会被红线拦一次，这是产品的重点 */
+const PIPELINE = ['解析', '抽取', '公式', '基准', '质疑', '修复', '摘要', '导出'];
 
 export function Landing() {
   const navigate = useNavigate();
   const [heroProgress, setHeroProgress] = useState(0);
+  const [pipelineIndex, setPipelineIndex] = useState(0);
+  const heroRef = useRef<HTMLElement>(null);
   useScrollReveal();
 
   useEffect(() => {
@@ -38,6 +44,49 @@ export function Landing() {
       window.removeEventListener('resize', onScroll);
       if (frame) window.cancelAnimationFrame(frame);
     };
+  }, []);
+
+  /** 鼠标视差：只写两个 CSS 变量，不触发 React 重渲染 */
+  useEffect(() => {
+    const hero = heroRef.current;
+    if (!hero) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let frame = 0;
+    const apply = (event: PointerEvent) => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        const rect = hero.getBoundingClientRect();
+        const px = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+        const py = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+        hero.style.setProperty('--px', px.toFixed(3));
+        hero.style.setProperty('--py', py.toFixed(3));
+      });
+    };
+    const reset = () => {
+      hero.style.setProperty('--px', '0');
+      hero.style.setProperty('--py', '0');
+    };
+    hero.addEventListener('pointermove', apply, { passive: true });
+    hero.addEventListener('pointerleave', reset);
+    return () => {
+      hero.removeEventListener('pointermove', apply);
+      hero.removeEventListener('pointerleave', reset);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  /** 流水线逐格点亮：走完停两拍再重来 */
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setPipelineIndex(PIPELINE.length);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setPipelineIndex((index) => (index >= PIPELINE.length + 1 ? 0 : index + 1));
+    }, 900);
+    return () => window.clearInterval(timer);
   }, []);
 
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -69,9 +118,18 @@ export function Landing() {
       </header>
 
       <main>
-        <section className="relative flex min-h-[calc(100svh-72px)] items-center overflow-hidden py-10 lg:py-14">
+        <section ref={heroRef} className="relative flex min-h-[calc(100svh-72px)] items-center overflow-hidden py-10 lg:py-14">
           <span className="hero-mesh" />
           <span className="hero-dots" />
+          <div className="hero-fx deep" aria-hidden="true">
+            <span className="hero-orb one" />
+            <span className="hero-orb two" />
+            <span className="hero-orb three" />
+          </div>
+          <div className="hero-fx" aria-hidden="true">
+            <span className="hero-ring" style={{ width: 640, height: 640, top: -150, right: -200 }} />
+            <span className="hero-ring two" style={{ width: 400, height: 400, bottom: -170, left: -150 }} />
+          </div>
           <div
             className="container-wide relative z-10 grid items-center gap-10 transition-[opacity,transform] duration-150 ease-out lg:grid-cols-[1.05fr_0.95fr]"
             style={{
@@ -101,6 +159,33 @@ export function Landing() {
                 </button>
               </div>
               <p className="mt-3 text-[12px] text-[var(--muted)]">不用登录也能看三个示例；登录后可以上传自己的材料</p>
+
+              <div className="mt-7 max-w-xl">
+                <div className="flex items-center gap-2">
+                  <span className="label">8 步流水线</span>
+                  <span className="text-[12px] text-[var(--muted-2)]">每一步都留痕，质疑不过就不进摘要</span>
+                </div>
+                <div className="mt-2 grid grid-cols-4 gap-1.5 sm:grid-cols-8" aria-hidden="true">
+                  {PIPELINE.map((step, index) => {
+                    const isBlockedStep = step === '质疑';
+                    const state =
+                      index < pipelineIndex
+                        ? isBlockedStep
+                          ? 'is-blocked'
+                          : 'is-done'
+                        : index === pipelineIndex
+                          ? isBlockedStep
+                            ? 'is-blocked'
+                            : 'is-live'
+                          : '';
+                    return (
+                      <span key={step} className={cn('pipeline-step text-center', state)}>
+                        {step}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
 
             <div className="relative fade-up [animation-delay:120ms]">
@@ -114,7 +199,7 @@ export function Landing() {
           />
 
           <div
-            className="absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-1 text-[9px] tracking-[0.18em] text-[var(--muted)] transition-opacity"
+            className="absolute bottom-6 left-1/2 z-10 hidden -translate-x-1/2 flex-col items-center gap-1 text-[9px] tracking-[0.18em] text-[var(--muted)] transition-opacity lg:flex"
             style={{ opacity: 1 - heroProgress }}
           >
             <span>向下滑动</span>
@@ -247,14 +332,14 @@ function EvidencePreview() {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="relative mx-auto max-w-[520px]">
+    <div className="hero-parallax relative mx-auto max-w-[520px]">
       <div className="absolute -inset-3 rotate-2 rounded-[34px] border border-[var(--accent-border)] bg-[color-mix(in_srgb,var(--accent)_5%,transparent)]" />
       <div className="absolute -inset-6 -rotate-1 rounded-[42px] border border-[var(--line)] opacity-60" />
-      <div className="glass float-slow absolute -left-5 top-8 z-20 hidden items-center gap-2 px-3 py-2 sm:flex">
+      <div className="glass float-slow absolute -left-3 -top-4 z-20 hidden items-center gap-2 px-3 py-2 sm:flex">
         <span className="status-dot text-[var(--verified)]" />
         <span className="text-[10px] font-semibold">27 条主张</span>
       </div>
-      <div className="glass float-slow delay absolute -right-4 bottom-16 z-20 hidden px-3 py-2 sm:block">
+      <div className="glass float-slow delay absolute -bottom-5 -right-3 z-20 hidden px-3 py-2 sm:block">
         <p className="mono text-[13px] font-semibold text-[var(--verified)]">96.3%</p>
         <p className="text-[10px] text-[var(--muted)]">引用覆盖</p>
       </div>
@@ -266,7 +351,7 @@ function EvidencePreview() {
             <CheckCircle2 className="h-4 w-4 text-[var(--verified)]" />
             <span className="text-[11px] font-bold text-[var(--verified)]">已核对</span>
           </div>
-          <span className="chip">证据卡</span>
+          <span className="folio">№ 04 · 证据卡</span>
         </div>
 
         <p className="mt-4 text-[11px] font-semibold text-[var(--muted)]">Q3 全渠道 GMV</p>
@@ -283,7 +368,7 @@ function EvidencePreview() {
 
         <div className="mt-4 rounded-2xl bg-[var(--surface-2)] px-3 py-2.5">
           <p className="text-[12px] leading-6 text-[var(--ink-soft)]">
-            “Q3 全渠道 GMV 完成 <span className="highlight-quote">1,840 万元</span>，季度目标 1,600 万元”
+            “Q3 全渠道 GMV 完成 <span className="highlight-quote anchor-pulse">1,840 万元</span>，季度目标 1,600 万元”
           </p>
           <p className="mono mt-2 text-[10px] text-[var(--muted-2)]">澄野生活_Q3经营复盘纪要.txt · 第 4 段</p>
         </div>
@@ -294,17 +379,18 @@ function EvidencePreview() {
         </div>
       </div>
 
-      <div className="relative z-20 ml-auto mt-3 w-[92%] rounded-2xl border border-[var(--warning)] bg-[var(--surface)] p-3.5 shadow-[var(--shadow)]">
+      <div className="redline relative z-20 ml-auto mt-3 w-[92%] rounded-2xl border border-[var(--seal-border)] bg-[var(--seal-soft)] p-3.5 shadow-[var(--shadow)]">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-[var(--warning)]">
+          <div className="flex items-center gap-2 text-[var(--seal)]">
             <TriangleAlert className="h-3.5 w-3.5" />
             <span className="text-[10px] font-bold">待核实</span>
           </div>
-          <span className="mono text-[10px] text-[var(--muted-2)]">+28.4%</span>
+          <span className="mono text-[10px] text-[var(--seal-ink)]">+28.4%</span>
         </div>
-        <p className="mt-2 text-[12px] leading-6 text-[var(--muted)]">
+        <p className="mt-2 text-[12px] leading-6 text-[var(--seal-ink)]">
           同比有引用，但材料没给去年同期绝对值，已从摘要里拦掉。
         </p>
+        <span className="stamp mt-3">红线拦截</span>
       </div>
 
       {open && (

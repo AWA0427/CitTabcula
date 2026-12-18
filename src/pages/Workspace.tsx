@@ -798,15 +798,18 @@ function BlockedNotice({ analysis, onEvidence }: { analysis: AnalysisResult; onE
     ?? analysis.claims.find((claim) => claim.status === 'partial');
   if (!blocked) return null;
   return (
-    <section className="mb-4 flex flex-col gap-3 rounded-xl border border-[var(--warning-border)] bg-[var(--warning-bg)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <section className="redline mb-4 flex flex-col gap-3 rounded-xl border border-[var(--seal-border)] bg-[var(--seal-soft)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-start gap-3">
-        <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--warning-ink-strong)]" />
+        <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--seal)]" />
         <div>
-          <p className="text-[11px] font-bold text-[var(--warning-ink)]">先看被拦截的主张：{blocked.text}</p>
-          <p className="mt-1 text-[10px] leading-5 text-[var(--warning-ink-muted)]">{blocked.criticNote || '缺少可核验的基期、分母或公式，暂不进入摘要'}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-[15px] font-bold text-[var(--seal-ink)]">先看被拦截的主张：{blocked.text}</p>
+            <span className="stamp">红线拦截</span>
+          </div>
+          <p className="mt-1 text-[13px] leading-6 text-[var(--seal-ink)] opacity-85">{blocked.criticNote || '缺少可核验的基期、分母或公式，暂不进入摘要'}</p>
         </div>
       </div>
-      <button type="button" className="btn btn-ghost btn-sm shrink-0 border-[var(--warning-border)] text-[var(--warning-ink)]" onClick={() => onEvidence(blocked.id)}>
+      <button type="button" className="btn btn-ghost btn-sm shrink-0 border-[var(--seal-border)] text-[var(--seal-ink)]" onClick={() => onEvidence(blocked.id)}>
         打开证据账单 <ArrowRight className="h-3 w-3" />
       </button>
     </section>
