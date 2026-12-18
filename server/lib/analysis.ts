@@ -1168,8 +1168,22 @@ export async function runLiveAnalysis(
   });
 
   const validClaimIds = new Set(claims.map((claim) => claim.id));
-  const kpis = (synthesis.kpis ?? []).filter((kpi) => !kpi.claimId || validClaimIds.has(kpi.claimId)).slice(0, 4);
-  const charts = (synthesis.charts ?? [])
+  const KPI_TRENDS: ReadonlyArray<KPI['trend']> = ['up', 'down', 'neutral'];
+  const INSIGHT_IMPACTS: ReadonlyArray<Insight['impact']> = ['high', 'medium', 'low'];
+  const ACTION_PRIORITIES: ReadonlyArray<ActionItem['priority']> = ['urgent', 'high', 'normal'];
+  const ACTION_STATUSES: ReadonlyArray<ActionItem['status']> = ['pending', 'in_progress', 'completed'];
+
+  // SYNTHESIS_SYSTEM 的输出结构里没有 id / status 等字段：保留原有 filter 后统一补齐并归一化，避免运行时 undefined
+  const kpis: KPI[] = (synthesis.kpis ?? [])
+    .filter((kpi) => !kpi.claimId || validClaimIds.has(kpi.claimId))
+    .slice(0, 4)
+    .map((kpi, index) => ({
+      ...kpi,
+      id: `kpi-live-${index}`,
+      trend: KPI_TRENDS.includes(kpi.trend) ? kpi.trend : 'neutral',
+      description: kpi.description ?? '',
+    }));
+  const charts: ChartSpec[] = (synthesis.charts ?? [])
     .map((chart) => ({
       ...chart,
       categories: (chart.categories ?? []).slice(0, 10),
@@ -1182,12 +1196,33 @@ export async function runLiveAnalysis(
       claimIds: (chart.claimIds ?? []).filter((id) => validClaimIds.has(id)),
     }))
     .filter((chart) => ['bar', 'line', 'pie', 'funnel'].includes(chart.type) && chart.categories.length > 0 && chart.series.length > 0)
-    .slice(0, 3);
-  const insights = (synthesis.insights ?? [])
+    .slice(0, 3)
+    .map((chart, index) => ({
+      ...chart,
+      id: `chart-live-${index}`,
+      description: chart.description ?? '',
+    }));
+  const insights: Insight[] = (synthesis.insights ?? [])
     .filter((insight) => insight.title && insight.body)
     .map((insight) => ({ ...insight, claimIds: (insight.claimIds ?? []).filter((id) => validClaimIds.has(id)) }))
-    .slice(0, 5);
-  const actions = (synthesis.actions ?? []).filter((action) => action.task).slice(0, 6);
+    .slice(0, 5)
+    .map((insight, index) => ({
+      ...insight,
+      id: `insight-live-${index}`,
+      impact: INSIGHT_IMPACTS.includes(insight.impact) ? insight.impact : 'medium',
+      category: insight.category || '综合',
+    }));
+  const actions: ActionItem[] = (synthesis.actions ?? [])
+    .filter((action) => action.task)
+    .slice(0, 6)
+    .map((action, index) => ({
+      ...action,
+      id: `action-live-${index}`,
+      owner: action.owner ?? '',
+      deadline: action.deadline ?? '',
+      priority: ACTION_PRIORITIES.includes(action.priority) ? action.priority : 'normal',
+      status: ACTION_STATUSES.includes(action.status) ? action.status : 'pending',
+    }));
 
   const analyzeStep = step({
     order: 6,
