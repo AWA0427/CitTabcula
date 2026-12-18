@@ -4,8 +4,11 @@ import { AppShell } from './components/AppShell';
 import { getAiVariant } from './lib/aiVariant';
 import { Landing } from './pages/Landing';
 import { Workspace } from './pages/Workspace';
+import WorkspaceV2 from './pages/workspace/index';
 import { Login } from './pages/Login';
 import { About } from './pages/About';
+
+const USE_WS_V2 = import.meta.env.VITE_WS_V2 === '1';
 
 const Settings = lazy(() => import('./pages/Settings').then((module) => ({ default: module.Settings })));
 
@@ -69,7 +72,7 @@ export default function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route element={<AppShell />}>
-          <Route path="/app" element={<Workspace />} />
+          <Route path="/app" element={USE_WS_V2 ? <WorkspaceV2 /> : <Workspace />} />
           <Route path="/about" element={<About />} />
           <Route
             path="/settings"

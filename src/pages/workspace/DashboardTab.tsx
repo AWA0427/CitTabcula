@@ -239,6 +239,40 @@ function AuditHero({ analysis, onEvidence }: { analysis: AnalysisResult; onEvide
         <div>
           <p className="text-[10px] font-semibold tracking-[0.08em] text-[var(--accent)]">审计结论</p>
           <p className="mt-2 max-w-3xl text-[13px] leading-7 text-[var(--ink-soft)]">{analysis.summary}</p>
+          {analysis.tokenUsage && analysis.tokenUsage.total > 0 && (
+            <p className="mono mt-2 text-[9px] text-[var(--muted-2)]">
+              本次分析消耗 {analysis.tokenUsage.total.toLocaleString('zh-CN')} tokens，约 {analysis.tokenUsage.estimatedCostUSD.toFixed(6)} USD（估算）
+            </p>
+          )}
+          {analysis.credibility && (
+            <div
+              className="mt-2 flex flex-wrap items-center gap-2"
+              title={[...analysis.credibility.blockers, ...analysis.credibility.warnings].slice(0, 2).join('；') || undefined}
+            >
+              <span className={cn('chip', analysis.credibility.score < 70 ? 'chip-warning' : 'chip-verified')}>
+                可信度 {analysis.credibility.score}/100{analysis.credibility.score < 70 && ' · 低于 70，建议复核'}
+              </span>
+              {[...analysis.credibility.blockers, ...analysis.credibility.warnings].slice(0, 2).map((text, index) => (
+                <span key={index} className="text-[9px] text-[var(--muted-2)]">{text}</span>
+              ))}
+            </div>
+          )}
+          {analysis.benchmarkGaps && analysis.benchmarkGaps.filter((gap) => gap.verdict !== 'no-benchmark').length > 0 && (
+            <div className="mt-2 flex flex-wrap items-center gap-2" title="依据内置基准库的数值区间判定；定性指标不参与">
+              {analysis.benchmarkGaps
+                .filter((gap) => gap.verdict !== 'no-benchmark')
+                .slice(0, 3)
+                .map((gap) => (
+                  <span
+                    key={gap.claimId}
+                    className={cn('chip', gap.verdict === 'in-range' ? 'chip-verified' : 'chip-warning')}
+                    title={gap.explanation}
+                  >
+                    基准：{gap.metric} {gap.verdict === 'in-range' ? '在区间内' : gap.verdict === 'above' ? '高于区间' : '低于区间'}
+                  </span>
+                ))}
+            </div>
+          )}
           {blocked && (
             <button type="button" className="mt-3 flex max-w-2xl items-start gap-2 rounded-lg border border-[#d8b06a] bg-[#fff8e8] px-3 py-2 text-left" onClick={() => onEvidence(blocked.id)}>
               <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9a5a16]" />
