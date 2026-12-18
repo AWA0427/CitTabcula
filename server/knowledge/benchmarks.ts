@@ -119,6 +119,32 @@ export const BENCHMARKS: BenchmarkDoc[] = [
   },
 ];
 
+/**
+ * 定性摘要中可机械判定的数值区间规则（仅收录有原文依据的口径）。
+ * 未在此表登记的指标不做数值判定，避免凭空编造区间。
+ */
+export interface BenchmarkRangeRule {
+  benchmarkId: string;
+  metricKey: string;
+  keywords: string[];
+  range: [number, number];
+  unit?: string;
+  note: string;
+  sourceQuote: string;
+}
+
+export const BENCHMARK_RANGES: BenchmarkRangeRule[] = [
+  {
+    benchmarkId: 'bm-saas-health',
+    metricKey: 'Rule of 40',
+    keywords: ['rule of 40'],
+    range: [40, 100],
+    unit: '%',
+    note: 'SaaS 常用 Rule of 40：增长率 + 利润率 ≥ 40%',
+    sourceQuote: 'SaaS 经营健康度常用 Rule of 40（增长率 + 利润率 ≥ 40%）、净收入留存率（NDR）、毛利率、CAC 回收周期共同判断',
+  },
+];
+
 /** 将长文切成适合检索的段落 */
 export interface BenchmarkChunk {
   docId: string;

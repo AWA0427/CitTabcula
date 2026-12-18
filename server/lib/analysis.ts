@@ -19,6 +19,7 @@ import type {
   TokenUsage,
   ToolCall,
 } from '../../shared/types';
+import { computeBenchmarkGaps } from './benchmarkGap';
 import { computeCredibility } from './credibility';
 import { buildDemoRun, getDemoCase } from './demo';
 import { callChatJSON, type LLMConfig } from './llm';
@@ -621,6 +622,7 @@ function finalizeResult(params: {
     ai,
     promptVersion: PROMPT_VERSION,
     credibility: computeCredibility({ critics: params.critics, repairs: params.repairs }),
+    benchmarkGaps: computeBenchmarkGaps(params.claims, params.benchmarks),
     ...(params.tokenUsage ? { tokenUsage: params.tokenUsage } : {}),
     elapsedMs: Math.round(now() - params.startedAt),
   };

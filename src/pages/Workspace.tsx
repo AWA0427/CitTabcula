@@ -368,6 +368,22 @@ function AuditHero({ analysis, onEvidence }: { analysis: AnalysisResult; onEvide
               ))}
             </div>
           )}
+          {analysis.benchmarkGaps && analysis.benchmarkGaps.filter((gap) => gap.verdict !== 'no-benchmark').length > 0 && (
+            <div className="mt-2 flex flex-wrap items-center gap-2" title="依据内置基准库的数值区间判定；定性指标不参与">
+              {analysis.benchmarkGaps
+                .filter((gap) => gap.verdict !== 'no-benchmark')
+                .slice(0, 3)
+                .map((gap) => (
+                  <span
+                    key={gap.claimId}
+                    className={cn('chip', gap.verdict === 'in-range' ? 'chip-verified' : 'chip-warning')}
+                    title={gap.explanation}
+                  >
+                    基准：{gap.metric} {gap.verdict === 'in-range' ? '在区间内' : gap.verdict === 'above' ? '高于区间' : '低于区间'}
+                  </span>
+                ))}
+            </div>
+          )}
           {blocked && (
             <button type="button" className="mt-3 flex max-w-2xl items-start gap-2 rounded-lg border border-[#d8b06a] bg-[#fff8e8] px-3 py-2 text-left" onClick={() => onEvidence(blocked.id)}>
               <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9a5a16]" />

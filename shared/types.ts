@@ -161,6 +161,19 @@ export interface TokenUsage {
   estimatedCostUSD: number;
 }
 
+/** 已验证主张与基准库数值区间的对照结果 */
+export interface BenchmarkGap {
+  claimId: string;
+  metric: string;
+  actual: number;
+  benchmarkId?: string;
+  benchmarkTitle?: string;
+  range?: [number, number];
+  verdict: 'in-range' | 'above' | 'below' | 'no-benchmark';
+  explanation: string;
+  sourceQuote?: string;
+}
+
 export interface BenchmarkDoc {
   id: string;
   title: string;
@@ -263,6 +276,8 @@ export interface AnalysisResult {
   credibility?: CredibilityReport;
   /** 本次分析的大模型 token 用量与估算成本；无 usage 时不存在 */
   tokenUsage?: TokenUsage;
+  /** 已验证主张与基准区间的判定结果（最多 6 条已验证主张） */
+  benchmarkGaps?: BenchmarkGap[];
   benchmarks: RetrievedBenchmark[];
   agentSteps: AgentStep[];
   safety: SafetyReport;
