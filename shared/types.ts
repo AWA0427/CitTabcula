@@ -329,6 +329,8 @@ export interface DemoCase {
 export interface AnalyzeRequest {
   title?: string;
   text: string;
+  /** 【B23】多文档联合分析：附加材料，与 text 用分隔线合并后一起处理 */
+  extraTexts?: string[];
   sourceName?: string;
   kind?: SourceKind;
   rows?: Array<Record<string, string | number | null>>;

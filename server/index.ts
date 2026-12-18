@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import express, { type Request, type Response } from 'express';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AnalysisResult, AnalyzeRequest, ChatRequest, StreamEvent } from '../shared/types';
@@ -28,7 +29,10 @@ import {
   verifyUser,
 } from './lib/auth';
 import { sleep } from './lib/text';
-import { appendAudit, getAuditLog, verifyAuditChain } from './lib/audit';
+import { appendAudit } from './lib/audit';
+import { rateLimit } from './lib/rateLimit';
+import { handleMcpMessage } from './lib/mcp';
+import { registerSystemRoutes } from './routes/system';
 
 // 先读 .env.local，再读 .env；已存在的系统环境变量优先级最高
 dotenv.config({ path: '.env.local' });
@@ -51,29 +55,7 @@ app.use((_req, res, next) => {
   next();
 });
 
-// 简单的内存限流：按端点分桶，足够防止评审期间的误触/恶意刷接口，不需要引入 Redis
-const buckets = new Map<string, { count: number; resetAt: number }>();
-const RATE_WINDOW_MS = 60_000;
-
-function rateLimit(name: string, limit: number) {
-  return (req: Request, res: Response, next: () => void): void => {
-    const key = `${name}:${req.ip || 'unknown'}`;
-    const now = Date.now();
-    let bucket = buckets.get(key);
-    if (!bucket || bucket.resetAt <= now) {
-      bucket = { count: 0, resetAt: now + RATE_WINDOW_MS };
-      buckets.set(key, bucket);
-    }
-    bucket.count += 1;
-    if (bucket.count > limit) {
-      const retryAfter = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
-      res.setHeader('Retry-After', String(retryAfter));
-      res.status(429).json({ error: '请求过于频繁，请稍后再试' });
-      return;
-    }
-    next();
-  };
-}
+// 限流实现已抽到 ./lib/rateLimit（与 routes/ 共用同一份分桶表）
 
 // 分析结果幂等缓存：同一 Idempotency-Key 重放已成功的 result，不重跑分析（上限 30 条，按插入顺序淘汰）
 const IDEMPOTENCY_STORE_LIMIT = 30;
@@ -85,6 +67,44 @@ function rememberIdempotent(key: string, result: AnalysisResult): void {
     const oldest = idempotencyStore.keys().next().value;
     if (oldest === undefined) break;
     idempotencyStore.delete(oldest);
+  }
+}
+
+// 内容哈希缓存：相同请求（demoCaseId 或 kind+title+text+extraTexts）10 分钟内直接回放结果，上限 20 条；只缓存成功结果
+const ANALYSIS_CACHE_LIMIT = 20;
+const ANALYSIS_CACHE_TTL_MS = 10 * 60_000;
+const analysisCache = new Map<string, { result: AnalysisResult; expiresAt: number }>();
+function analysisCacheKey(body: Partial<AnalyzeRequest> & { demoCaseId?: string }): string {
+  const payload = body.demoCaseId
+    ? { demoCaseId: body.demoCaseId }
+    : {
+        kind: body.kind ?? '',
+        title: body.title ?? '',
+        text: body.text ?? '',
+        extraTexts: Array.isArray(body.extraTexts) ? body.extraTexts : [],
+      };
+  return createHash('sha256').update(JSON.stringify(payload)).digest('hex');
+}
+function getCachedAnalysis(key: string): AnalysisResult | undefined {
+  const entry = analysisCache.get(key);
+  if (!entry) return undefined;
+  if (entry.expiresAt <= Date.now()) {
+    analysisCache.delete(key);
+    return undefined;
+  }
+  return entry.result;
+}
+function rememberCachedAnalysis(key: string, result: AnalysisResult): void {
+  const now = Date.now();
+  for (const [cacheKey, entry] of analysisCache) {
+    if (entry.expiresAt <= now) analysisCache.delete(cacheKey);
+  }
+  if (analysisCache.has(key)) analysisCache.delete(key);
+  analysisCache.set(key, { result, expiresAt: now + ANALYSIS_CACHE_TTL_MS });
+  while (analysisCache.size > ANALYSIS_CACHE_LIMIT) {
+    const oldest = analysisCache.keys().next().value;
+    if (oldest === undefined) break;
+    analysisCache.delete(oldest);
   }
 }
 
@@ -132,36 +152,28 @@ function endSSE(res: Response): void {
   if (!res.writableEnded) res.end();
 }
 
-app.get('/api/health', (_req, res) => {
-  const hasServerKey = Boolean(process.env.DEEPSEEK_API_KEY?.trim());
-  res.json({
-    status: 'ok',
-    time: new Date().toISOString(),
-    demoMode: process.env.DEMO_MODE !== 'false' || !hasServerKey,
-    model: process.env.DEEPSEEK_MODEL || 'deepseek-chat',
-    uptime: Math.round(process.uptime()),
-  });
+// 只读系统路由（/api/health、/api/config、/api/audit-log）已抽到 ./routes/system
+registerSystemRoutes(app);
+
+// 分享链接：按 analysisId 取回服务端缓存的分析结果（服务重启/缓存淘汰后返回 404）
+app.get('/api/analysis/:id', rateLimit('analysis-get', 60), (req: Request, res: Response) => {
+  const id = String(req.params.id ?? '');
+  const stored = analysisStore.get(id);
+  if (!stored) {
+    res.status(404).json({ error: '分析结果不存在或已过期，请重新分析' });
+    return;
+  }
+  res.json(stored);
 });
 
-app.get('/api/config', (_req, res) => {
-  const hasServerKey = Boolean(process.env.DEEPSEEK_API_KEY?.trim());
-  const allowClientKey = process.env.ALLOW_CLIENT_KEY !== 'false';
-  const hasVision = Boolean(process.env.VISION_API_KEY?.trim());
-  const llmReady = hasServerKey || allowClientKey;
-  res.json({
-    demoMode: process.env.DEMO_MODE !== 'false' || !llmReady,
-    allowClientKey,
-    model: process.env.DEEPSEEK_MODEL || 'deepseek-chat',
-    capabilities: {
-      streaming: true,
-      functionCalling: true,
-      llm: llmReady,
-      rag: true,
-      vision: hasVision,
-      critic: llmReady,
-      repair: llmReady,
-    },
-  });
+// 轻量 MCP Server：JSON-RPC 2.0 over HTTP（initialize / tools/list / tools/call）
+app.post('/api/mcp', rateLimit('mcp', 30), (req: Request, res: Response) => {
+  const response = handleMcpMessage(req.body, { getAnalysis: (id) => analysisStore.get(id) });
+  if (!response) {
+    res.status(202).end();
+    return;
+  }
+  res.json(response);
 });
 
 app.post('/api/auth/login', rateLimit('auth-login', 10), (req: Request, res: Response) => {
@@ -254,10 +266,6 @@ app.get('/api/demo-cases', (_req, res) => {
   });
 });
 
-app.get('/api/audit-log', rateLimit('audit-log', 30), (_req: Request, res: Response) => {
-  res.json({ records: getAuditLog(), verification: verifyAuditChain() });
-});
-
 app.post('/api/analyze', rateLimit('analyze', 8), async (req: Request, res: Response) => {
   const body = req.body as Partial<AnalyzeRequest> & { demoCaseId?: string };
   const demoCaseId = typeof body.demoCaseId === 'string' ? body.demoCaseId : undefined;
@@ -289,6 +297,19 @@ app.post('/api/analyze', rateLimit('analyze', 8), async (req: Request, res: Resp
       return;
     }
   }
+
+  // 内容哈希缓存：相同请求 10 分钟内直接回放（不重跑分析、不写权威缓存与审计；失败结果不会进缓存）
+  const cacheKey = analysisCacheKey(body);
+  const contentCached = getCachedAnalysis(cacheKey);
+  if (contentCached) {
+    res.setHeader('X-Analysis-Cache', 'hit');
+    initSSE(res);
+    sendEvent(res, { type: 'result', data: contentCached });
+    sendEvent(res, { type: 'done' });
+    endSSE(res);
+    return;
+  }
+  res.setHeader('X-Analysis-Cache', 'miss');
 
   initSSE(res);
   const controller = new AbortController();
@@ -355,6 +376,7 @@ app.post('/api/analyze', rateLimit('analyze', 8), async (req: Request, res: Resp
     // 缓存服务端权威结果（demo / live / local 及降级本地分支统一在此落库）
     rememberAnalysis(result);
     if (idempotencyKey) rememberIdempotent(idempotencyKey, result);
+    rememberCachedAnalysis(cacheKey, result);
     appendAudit({ action: 'analyze', actor: currentUser(req)?.username ?? 'guest', refId: result.id });
     sendEvent(res, { type: 'result', data: result });
     sendEvent(res, { type: 'done' });

@@ -33,6 +33,7 @@ export function WorkspaceV2() {
   const notice = useAnalysisStore((state) => state.notice);
   const runDemo = useAnalysisStore((state) => state.runDemo);
   const runText = useAnalysisStore((state) => state.runText);
+  const loadShared = useAnalysisStore((state) => state.loadShared);
   const reset = useAnalysisStore((state) => state.reset);
   const [tab, setTab] = useState<WorkspaceTab>('dashboard');
   const [claimId, setClaimId] = useState<string | null>(null);
@@ -52,6 +53,12 @@ export function WorkspaceV2() {
   useEffect(() => {
     if (analysis) setTab('dashboard');
   }, [analysis?.id]);
+
+  // 【B23】分享链接：URL 带 ?analysisId=xxx 时从服务端缓存加载该结果
+  useEffect(() => {
+    const sharedId = searchParams.get('analysisId');
+    if (sharedId) void loadShared(sharedId);
+  }, [searchParams, loadShared]);
 
   const openClaim = (id: string) => setClaimId(id);
 

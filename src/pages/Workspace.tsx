@@ -25,6 +25,7 @@ import {
   RotateCcw,
   ScanSearch,
   Search,
+  Share2,
   ShieldCheck,
   Sparkles,
   Target,
@@ -46,6 +47,24 @@ import { ChatDock } from '../components/ChatDock';
 import { analysisToMarkdown, downloadMarkdown } from '../lib/api';
 import { cn, formatDate, formatDuration, formatNumber, percent, relativeTime } from '../lib/format';
 import { AI_VARIANTS, getAiVariant, type AiVariantMeta } from '../lib/aiVariant';
+import { findPreviousAnalysis, trendDelta } from '../lib/trend';
+
+/** 【B13】人工审批留痕：按 analysisId 记在本地，刷新后仍能看到“已审批 · 姓名 · 时间” */
+const APPROVAL_KEY_PREFIX = 'cit-export-approval:';
+
+function readExportApproval(analysisId: string): { name: string; at: string } | null {
+  try {
+    const raw = localStorage.getItem(`${APPROVAL_KEY_PREFIX}${analysisId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { name?: unknown; at?: unknown };
+    if (typeof parsed.name === 'string' && parsed.name.trim() && typeof parsed.at === 'string') {
+      return { name: parsed.name, at: parsed.at };
+    }
+  } catch {
+    // 隐私模式或损坏记录：视为未审批
+  }
+  return null;
+}
 
 const DEMO_META = [
   {
@@ -84,6 +103,7 @@ export function Workspace() {
   const notice = useAnalysisStore((state) => state.notice);
   const runDemo = useAnalysisStore((state) => state.runDemo);
   const runText = useAnalysisStore((state) => state.runText);
+  const loadShared = useAnalysisStore((state) => state.loadShared);
   const reset = useAnalysisStore((state) => state.reset);
   const [tab, setTab] = useState<'dashboard' | 'evidence' | 'critic' | 'source'>('dashboard');
   const [claimId, setClaimId] = useState<string | null>(null);
@@ -102,6 +122,12 @@ export function Workspace() {
   useEffect(() => {
     if (analysis) setTab('dashboard');
   }, [analysis?.id]);
+
+  // 【B23】分享链接：URL 带 ?analysisId=xxx 时从服务端缓存加载该结果
+  useEffect(() => {
+    const sharedId = searchParams.get('analysisId');
+    if (sharedId) void loadShared(sharedId);
+  }, [searchParams, loadShared]);
 
   const openClaim = (id: string) => setClaimId(id);
 
@@ -271,6 +297,13 @@ function AnalysisHeader({
     { id: 'critic' as const, label: '质疑室', count: Math.max(analysis.critics?.length ?? 0, analysis.safety.blockedClaims) },
     { id: 'source' as const, label: '原始材料', count: null },
   ];
+  const [approval, setApproval] = useState<{ name: string; at: string } | null>(() => readExportApproval(analysis.id));
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  useEffect(() => {
+    setApproval(readExportApproval(analysis.id));
+    setLinkCopied(false);
+  }, [analysis.id]);
 
   return (
     <>
@@ -286,6 +319,11 @@ function AnalysisHeader({
             <span className="chip">
               {analysis.mode === 'demo' ? '本地证据链' : analysis.mode === 'local' ? '本地校验' : '模型抽取'}
             </span>
+            {approval && (
+              <span className="chip chip-verified" title={`审批时间：${approval.at}`}>
+                已审批 · {approval.name} · {formatDate(approval.at)}
+              </span>
+            )}
           </div>
           <h1 className="display-md mt-2 truncate">{analysis.title}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-[var(--muted)]">
@@ -301,6 +339,34 @@ function AnalysisHeader({
             type="button"
             className="btn btn-ghost btn-sm"
             onClick={() => {
+              const link = `${window.location.origin}/app?analysisId=${encodeURIComponent(analysis.id)}`;
+              navigator.clipboard
+                .writeText(link)
+                .then(() => {
+                  setLinkCopied(true);
+                  setTimeout(() => setLinkCopied(false), 1800);
+                })
+                .catch(() => {
+                  window.prompt('复制分享链接', link);
+                });
+            }}
+          >
+            {linkCopied ? <Check className="h-3 w-3" /> : <Share2 className="h-3 w-3" />} {linkCopied ? '已复制链接' : '复制分享链接'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => {
+              // 【B13】导出前的人工审批门禁：必须填写审批人姓名留痕，取消则中止导出
+              const approver = window.prompt('审批人姓名（用于留痕）');
+              if (!approver || !approver.trim()) return;
+              const record = { name: approver.trim(), at: new Date().toISOString() };
+              try {
+                localStorage.setItem(`${APPROVAL_KEY_PREFIX}${analysis.id}`, JSON.stringify(record));
+              } catch {
+                // 隐私模式下无法持久化，仅在本次会话内显示
+              }
+              setApproval(record);
               const credibility = analysis.credibility;
               if (credibility && credibility.score < 70) {
                 const detail = [...credibility.blockers, ...credibility.warnings].slice(0, 2).join('；');
@@ -430,6 +496,9 @@ function ClaimTable({
   hoveredClaimId?: string | null;
   onHoverClaim?: (claimId: string | null) => void;
 }) {
+  // 【B23】趋势追踪：从本地历史里找上一条同指标记录
+  const history = useAnalysisStore((state) => state.history);
+  const prevAnalysis = findPreviousAnalysis(history, analysis);
   return (
     <section className="panel overflow-hidden">
       <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3">
@@ -440,7 +509,9 @@ function ClaimTable({
         <span className="mono text-[9px] text-[var(--muted)]">{analysis.claims.length} 条</span>
       </div>
       <div>
-        {analysis.claims.slice(0, 7).map((claim) => (
+        {analysis.claims.slice(0, 7).map((claim) => {
+          const trend = trendDelta(prevAnalysis, claim.metric, claim.value);
+          return (
           <button
             key={claim.id}
             type="button"
@@ -454,14 +525,18 @@ function ClaimTable({
           >
             <span className="min-w-0 text-[11px] font-semibold">{claim.text}</span>
             <span className="flex shrink-0 items-center gap-2">
-              <span className="mono text-[10px] text-[var(--muted)]">{claim.displayValue}{claim.unit || ''}</span>
+              <span className="text-right">
+                <span className="mono block text-[10px] text-[var(--muted)]">{claim.displayValue}{claim.unit || ''}</span>
+                {trend && <span className="mono block text-[8px] text-[var(--muted-2)]">较上次 {trend.label}</span>}
+              </span>
               <span className="mono text-[10px] text-[var(--accent)]" title="点击打开证据">
                 〔{Math.max(1, analysis.evidence.findIndex((item) => item.claimId === claim.id) + 1)}〕
               </span>
               <StatusBadge status={claim.status} />
             </span>
           </button>
-        ))}
+          );
+        })}
       </div>
     </section>
   );
@@ -836,6 +911,9 @@ function EvidenceTab({
 }) {
   const [filter, setFilter] = useState<'all' | ClaimStatus>('all');
   const [query, setQuery] = useState('');
+  // 【B23】趋势追踪：从本地历史里找上一条同指标记录
+  const history = useAnalysisStore((state) => state.history);
+  const prevAnalysis = findPreviousAnalysis(history, analysis);
 
   const counts = useMemo(
     () => ({
@@ -934,7 +1012,14 @@ function EvidenceTab({
                       <p className="text-[11px] font-semibold">{claim.metric}</p>
                       <p className="mt-0.5 text-[9px] text-[var(--muted)]">{claim.category ?? '未分类'}</p>
                     </td>
-                    <td className="mono text-[12px] font-semibold">{claim.displayValue}</td>
+                    <td className="mono text-[12px] font-semibold">
+                      {claim.displayValue}
+                      {trendDelta(prevAnalysis, claim.metric, claim.value) && (
+                        <span className="block text-[8px] font-normal text-[var(--muted-2)]">
+                          较上次 {trendDelta(prevAnalysis, claim.metric, claim.value)!.label}
+                        </span>
+                      )}
+                    </td>
                     <td><StatusBadge status={claim.status} /></td>
                     <td>
                       <p className="line-clamp-2 max-w-[340px] text-[10px] leading-5 text-[var(--muted)]">{claim.quote}</p>

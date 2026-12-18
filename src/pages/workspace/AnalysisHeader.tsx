@@ -1,9 +1,27 @@
-import { Download, Printer, ShieldCheck, Timer } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, Download, Printer, Share2, ShieldCheck, Timer } from 'lucide-react';
 import type { AnalysisResult } from '@shared/types';
 import { analysisToMarkdown, downloadMarkdown } from '../../lib/api';
 import { cn, formatDate, formatDuration } from '../../lib/format';
 
 export type WorkspaceTab = 'dashboard' | 'evidence' | 'critic' | 'source';
+
+/** 【B13】人工审批留痕：按 analysisId 记在本地，刷新后仍能看到“已审批 · 姓名 · 时间” */
+const APPROVAL_KEY_PREFIX = 'cit-export-approval:';
+
+export function readExportApproval(analysisId: string): { name: string; at: string } | null {
+  try {
+    const raw = localStorage.getItem(`${APPROVAL_KEY_PREFIX}${analysisId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { name?: unknown; at?: unknown };
+    if (typeof parsed.name === 'string' && parsed.name.trim() && typeof parsed.at === 'string') {
+      return { name: parsed.name, at: parsed.at };
+    }
+  } catch {
+    // 隐私模式或损坏记录：视为未审批
+  }
+  return null;
+}
 
 /**
  * 报告头：标题 + 运行模式 + 导出入口 + 四个页签
@@ -25,6 +43,13 @@ export function AnalysisHeader({
     { id: 'critic' as const, label: '质疑室', count: Math.max(analysis.critics?.length ?? 0, analysis.safety.blockedClaims) },
     { id: 'source' as const, label: '原始材料', count: null },
   ];
+  const [approval, setApproval] = useState<{ name: string; at: string } | null>(() => readExportApproval(analysis.id));
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  useEffect(() => {
+    setApproval(readExportApproval(analysis.id));
+    setLinkCopied(false);
+  }, [analysis.id]);
 
   return (
     <>
@@ -40,6 +65,11 @@ export function AnalysisHeader({
             <span className="chip">
               {analysis.mode === 'demo' ? '本地证据链' : analysis.mode === 'local' ? '本地校验' : '模型抽取'}
             </span>
+            {approval && (
+              <span className="chip chip-verified" title={`审批时间：${approval.at}`}>
+                已审批 · {approval.name} · {formatDate(approval.at)}
+              </span>
+            )}
           </div>
           <h1 className="display-md mt-2 truncate">{analysis.title}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-[var(--muted)]">
@@ -55,6 +85,34 @@ export function AnalysisHeader({
             type="button"
             className="btn btn-ghost btn-sm"
             onClick={() => {
+              const link = `${window.location.origin}/app?analysisId=${encodeURIComponent(analysis.id)}`;
+              navigator.clipboard
+                .writeText(link)
+                .then(() => {
+                  setLinkCopied(true);
+                  setTimeout(() => setLinkCopied(false), 1800);
+                })
+                .catch(() => {
+                  window.prompt('复制分享链接', link);
+                });
+            }}
+          >
+            {linkCopied ? <Check className="h-3 w-3" /> : <Share2 className="h-3 w-3" />} {linkCopied ? '已复制链接' : '复制分享链接'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => {
+              // 【B13】导出前的人工审批门禁：必须填写审批人姓名留痕，取消则中止导出
+              const approver = window.prompt('审批人姓名（用于留痕）');
+              if (!approver || !approver.trim()) return;
+              const record = { name: approver.trim(), at: new Date().toISOString() };
+              try {
+                localStorage.setItem(`${APPROVAL_KEY_PREFIX}${analysis.id}`, JSON.stringify(record));
+              } catch {
+                // 隐私模式下无法持久化，仅在本次会话内显示
+              }
+              setApproval(record);
               const credibility = analysis.credibility;
               if (credibility && credibility.score < 70) {
                 const detail = [...credibility.blockers, ...credibility.warnings].slice(0, 2).join('；');

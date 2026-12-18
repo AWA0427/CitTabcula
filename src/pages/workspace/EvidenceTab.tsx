@@ -3,6 +3,8 @@ import { ChevronRight, Search } from 'lucide-react';
 import type { AnalysisResult, ClaimStatus } from '@shared/types';
 import { StatusBadge } from '../../components/StatusBadge';
 import { cn } from '../../lib/format';
+import { findPreviousAnalysis, trendDelta } from '../../lib/trend';
+import { useAnalysisStore } from '../../store/analysis';
 
 /**
  * 证据链页签：按状态筛选 + 关键词搜索 + 可点击的原文引用表
@@ -22,6 +24,9 @@ export function EvidenceTab({
 }) {
   const [filter, setFilter] = useState<'all' | ClaimStatus>('all');
   const [query, setQuery] = useState('');
+  // 【B23】趋势追踪：从本地历史里找上一条同指标记录
+  const history = useAnalysisStore((state) => state.history);
+  const prevAnalysis = findPreviousAnalysis(history, analysis);
 
   const counts = useMemo(
     () => ({
@@ -120,7 +125,14 @@ export function EvidenceTab({
                       <p className="text-[11px] font-semibold">{claim.metric}</p>
                       <p className="mt-0.5 text-[9px] text-[var(--muted)]">{claim.category ?? '未分类'}</p>
                     </td>
-                    <td className="mono text-[12px] font-semibold">{claim.displayValue}</td>
+                    <td className="mono text-[12px] font-semibold">
+                      {claim.displayValue}
+                      {trendDelta(prevAnalysis, claim.metric, claim.value) && (
+                        <span className="block text-[8px] font-normal text-[var(--muted-2)]">
+                          较上次 {trendDelta(prevAnalysis, claim.metric, claim.value)!.label}
+                        </span>
+                      )}
+                    </td>
                     <td><StatusBadge status={claim.status} /></td>
                     <td>
                       <p className="line-clamp-2 max-w-[340px] text-[10px] leading-5 text-[var(--muted)]">{claim.quote}</p>

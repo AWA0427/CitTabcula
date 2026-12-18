@@ -85,6 +85,45 @@ function failedRepairsFromBlockedClaims(claims: Claim[]): RepairAttempt[] {
   }));
 }
 
+/** 【B23】多文档联合分析：把 text 与 extraTexts 用分隔线合并为一份材料 */
+export function combineRequestText(request: Pick<AnalyzeRequest, 'text' | 'extraTexts'>): string {
+  const extras = Array.isArray(request.extraTexts)
+    ? request.extraTexts.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+    : [];
+  if (extras.length === 0) return request.text;
+  return [request.text, ...extras].join('\n\n---\n\n');
+}
+
+/** 【B10】长文本 Map-Reduce 参数：直通上限 24,000 字；超出后按 12,000 字窗口、500 字重叠切块，最多取前 3 块 */
+const MAX_DIRECT_MATERIAL_CHARS = 24_000;
+const CHUNK_SIZE = 12_000;
+const CHUNK_OVERLAP = 500;
+const MAX_EXTRACTION_CHUNKS = 3;
+
+export function splitIntoChunks(text: string): string[] {
+  const chunks: string[] = [];
+  const stride = CHUNK_SIZE - CHUNK_OVERLAP;
+  for (let index = 0; index < MAX_EXTRACTION_CHUNKS; index += 1) {
+    const start = index * stride;
+    if (start >= text.length) break;
+    const end = Math.min(text.length, start + CHUNK_SIZE);
+    chunks.push(text.slice(start, end));
+    if (end >= text.length) break;
+  }
+  return chunks;
+}
+
+export function chunkCoveredChars(chunkCount: number): number {
+  if (chunkCount <= 0) return 0;
+  return (chunkCount - 1) * (CHUNK_SIZE - CHUNK_OVERLAP) + CHUNK_SIZE;
+}
+
+function claimDedupeKey(raw: ExtractedClaim): string {
+  const metric = String(raw.metric ?? '').trim().toLowerCase();
+  const value = raw.value === null || raw.value === undefined ? '' : String(raw.value).trim();
+  return `${metric}|${value}`;
+}
+
 /** 规则兜底：由未通过数值校验的主张（blocked claims）的 criticNote 构造质疑 */
 function criticsFromBlockedClaims(claims: Claim[]): CriticIssue[] {
   const blocked = claims.filter((claim) => claim.status !== 'verified').slice(0, MAX_CRITICS);
@@ -989,11 +1028,14 @@ export async function runLiveAnalysis(
     },
   };
   const sourceName = request.sourceName?.trim() || '未命名材料.txt';
-  const kind: SourceDoc['kind'] = request.kind ?? (looksLikeCsv(request.text) ? 'csv' : 'transcript');
-  const redaction = redactPII(request.text);
+  // 【B23】多文档联合分析：text + extraTexts 合并后再脱敏与切块
+  const combinedText = combineRequestText(request);
+  const kind: SourceDoc['kind'] = request.kind ?? (looksLikeCsv(combinedText) ? 'csv' : 'transcript');
+  const redaction = redactPII(combinedText);
   const injection = detectPromptInjection(redaction.text);
   const safeText = redaction.text;
-  const parsedCsv = kind === 'csv' ? parseCsv(safeText) : null;
+  const hasExtraDocs = Array.isArray(request.extraTexts) && request.extraTexts.some((item) => typeof item === 'string' && item.trim().length > 0);
+  const parsedCsv = kind === 'csv' && !hasExtraDocs ? parseCsv(safeText) : null;
   const source = makeSource({
     id: `src-${Date.now().toString(36)}`,
     name: sourceName,
@@ -1045,28 +1087,70 @@ export async function runLiveAnalysis(
   const aiCalls: AiCallLog[] = [];
   let extractionFailed = false;
   let extraction: ExtractionResponse;
-  try {
-    extraction = await callChatJSON<ExtractionResponse>(trackedConfig, {
-      system: EXTRACTION_SYSTEM,
-      user: extractionUserPrompt(
-        wrapUntrustedData(safeText),
-        kind,
-        parsedCsv
-          ? [
-              `列：${parsedCsv.headers.join(' / ')}`,
-              summarizeSeries(parsedCsv.rows),
-              splitRowsForPrompt(source) ? `${splitRowsForPrompt(source)}` : '',
-            ]
-              .filter(Boolean)
-              .join('\n')
-          : undefined,
-      ),
-      temperature: requestTemperature ?? 0.05,
-      maxTokens: 2600,
-    });
-  } catch {
-    extractionFailed = true;
-    extraction = { title: request.title, claims: heuristicExtract(safeText) };
+  const rowHint = parsedCsv
+    ? [
+        `列：${parsedCsv.headers.join(' / ')}`,
+        summarizeSeries(parsedCsv.rows),
+        splitRowsForPrompt(source) ? `${splitRowsForPrompt(source)}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n')
+    : undefined;
+
+  // 现有截断逻辑：<=24,000 字直通；分块全部失败时也回退到这里
+  const extractOnce = async (): Promise<ExtractionResponse> => {
+    try {
+      return await callChatJSON<ExtractionResponse>(trackedConfig, {
+        system: EXTRACTION_SYSTEM,
+        user: extractionUserPrompt(wrapUntrustedData(safeText), kind, rowHint),
+        temperature: requestTemperature ?? 0.05,
+        maxTokens: 2600,
+      });
+    } catch {
+      extractionFailed = true;
+      return { title: request.title, claims: heuristicExtract(safeText) };
+    }
+  };
+
+  // 【B10】长文本 Map-Reduce：>24,000 字时按 12,000 字窗口（500 字重叠）切块，最多前 3 块分别抽取后合并去重
+  const chunks = safeText.length > MAX_DIRECT_MATERIAL_CHARS ? splitIntoChunks(safeText) : [];
+  let chunkedUsed = false;
+  if (chunks.length > 0) {
+    const mergedClaims: ExtractedClaim[] = [];
+    const seenKeys = new Set<string>();
+    let succeededChunks = 0;
+    let chunkTitle: string | undefined;
+    let chunkSubtitle: string | undefined;
+    for (const chunk of chunks) {
+      try {
+        const partial = await callChatJSON<ExtractionResponse>(trackedConfig, {
+          system: EXTRACTION_SYSTEM,
+          user: extractionUserPrompt(wrapUntrustedData(chunk), kind, undefined),
+          temperature: requestTemperature ?? 0.05,
+          maxTokens: 2600,
+        });
+        succeededChunks += 1;
+        if (!chunkTitle && partial.title) chunkTitle = partial.title;
+        if (!chunkSubtitle && partial.subtitle) chunkSubtitle = partial.subtitle;
+        for (const raw of partial.claims ?? []) {
+          if (!raw || typeof raw !== 'object') continue;
+          const key = claimDedupeKey(raw);
+          if (seenKeys.has(key)) continue;
+          seenKeys.add(key);
+          mergedClaims.push(raw);
+        }
+      } catch {
+        // 单块失败不影响其他块；全部块都失败时回退现有截断逻辑
+      }
+    }
+    if (succeededChunks > 0) {
+      chunkedUsed = true;
+      extraction = { title: chunkTitle ?? request.title, subtitle: chunkSubtitle, claims: mergedClaims };
+    } else {
+      extraction = await extractOnce();
+    }
+  } else {
+    extraction = await extractOnce();
   }
   aiCalls.push({
     stage: 'extract',
@@ -1104,14 +1188,20 @@ export async function runLiveAnalysis(
     order: 3,
     stage: 'extract',
     title: '抽取主张',
-    detail: `模型抽取 ${claims.length} 条候选主张；每条都必须提供原文引用`,
+    detail: chunkedUsed
+      ? `已分块处理（${chunks.length} 块 Map-Reduce）：模型抽取 ${claims.length} 条候选主张；每条都必须提供原文引用`
+      : `模型抽取 ${claims.length} 条候选主张；每条都必须提供原文引用`,
     durationMs: now() - extractionStart,
     tools: [
       tool({
         name: 'extract_claims',
         label: '证据抽取',
-        args: { model: config.model, temperature: 0.05 },
-        result: `${claims.length} 条候选`,
+        args: {
+          model: config.model,
+          temperature: 0.05,
+          ...(chunkedUsed ? { chunked: true, chunks: chunks.length, window: CHUNK_SIZE, overlap: CHUNK_OVERLAP } : {}),
+        },
+        result: chunkedUsed ? `${claims.length} 条候选（${chunks.length} 块合并去重）` : `${claims.length} 条候选`,
         durationMs: now() - extractionStart,
       }),
     ],
@@ -1494,7 +1584,10 @@ export async function runLiveAnalysis(
     startedAt,
     piiRedacted: redaction.count,
     injectionDetected: injection.detected,
-    truncatedChars: Math.max(0, safeText.length - 24_000),
+    truncatedChars: Math.max(
+      0,
+      safeText.length - (chunkedUsed ? chunkCoveredChars(chunks.length) : MAX_DIRECT_MATERIAL_CHARS),
+    ),
   });
 }
 
@@ -1507,8 +1600,9 @@ export async function runLiveAnalysis(
 export async function runLocalAnalysis(request: AnalyzeRequest, hooks: AnalysisHooks = {}): Promise<AnalysisResult> {
   const startedAt = now();
   const sourceName = request.sourceName?.trim() || '未命名材料.txt';
-  const kind: SourceDoc['kind'] = request.kind ?? (looksLikeCsv(request.text) ? 'csv' : 'transcript');
-  const redaction = redactPII(request.text);
+  const combinedText = combineRequestText(request);
+  const kind: SourceDoc['kind'] = request.kind ?? (looksLikeCsv(combinedText) ? 'csv' : 'transcript');
+  const redaction = redactPII(combinedText);
   const injection = detectPromptInjection(redaction.text);
   const parsedCsv = kind === 'csv' ? parseCsv(redaction.text) : null;
   const source = makeSource({

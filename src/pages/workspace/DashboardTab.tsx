@@ -16,6 +16,8 @@ import { ChartRenderer } from '../../components/ChartRenderer';
 import { KpiCard } from '../../components/KpiCard';
 import { StatusBadge } from '../../components/StatusBadge';
 import { cn, percent } from '../../lib/format';
+import { findPreviousAnalysis, trendDelta } from '../../lib/trend';
+import { useAnalysisStore } from '../../store/analysis';
 import { SafetyCard } from './SafetyCard';
 
 /**
@@ -319,6 +321,9 @@ function ClaimTable({
   hoveredClaimId?: string | null;
   onHoverClaim?: (claimId: string | null) => void;
 }) {
+  // 【B23】趋势追踪：从本地历史里找上一条同指标记录
+  const history = useAnalysisStore((state) => state.history);
+  const prevAnalysis = findPreviousAnalysis(history, analysis);
   return (
     <section className="panel overflow-hidden">
       <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3">
@@ -329,28 +334,34 @@ function ClaimTable({
         <span className="mono text-[9px] text-[var(--muted)]">{analysis.claims.length} 条</span>
       </div>
       <div>
-        {analysis.claims.slice(0, 7).map((claim) => (
-          <button
-            key={claim.id}
-            type="button"
-            onClick={() => onEvidence(claim.id)}
-            onMouseEnter={() => onHoverClaim?.(claim.id)}
-            onMouseLeave={() => onHoverClaim?.(null)}
-            className={cn(
-              'flex w-full items-start justify-between gap-3 border-b border-[var(--line)] px-4 py-2.5 text-left transition-colors last:border-0 hover:bg-[var(--surface-2)]',
-              hoveredClaimId === claim.id && 'bg-[var(--accent-soft)] ring-2 ring-inset ring-[var(--accent-border)]',
-            )}
-          >
-            <span className="min-w-0 text-[11px] font-semibold">{claim.text}</span>
-            <span className="flex shrink-0 items-center gap-2">
-              <span className="mono text-[10px] text-[var(--muted)]">{claim.displayValue}{claim.unit || ''}</span>
-              <span className="mono text-[10px] text-[var(--accent)]" title="点击打开证据">
-                〔{Math.max(1, analysis.evidence.findIndex((item) => item.claimId === claim.id) + 1)}〕
+        {analysis.claims.slice(0, 7).map((claim) => {
+          const trend = trendDelta(prevAnalysis, claim.metric, claim.value);
+          return (
+            <button
+              key={claim.id}
+              type="button"
+              onClick={() => onEvidence(claim.id)}
+              onMouseEnter={() => onHoverClaim?.(claim.id)}
+              onMouseLeave={() => onHoverClaim?.(null)}
+              className={cn(
+                'flex w-full items-start justify-between gap-3 border-b border-[var(--line)] px-4 py-2.5 text-left transition-colors last:border-0 hover:bg-[var(--surface-2)]',
+                hoveredClaimId === claim.id && 'bg-[var(--accent-soft)] ring-2 ring-inset ring-[var(--accent-border)]',
+              )}
+            >
+              <span className="min-w-0 text-[11px] font-semibold">{claim.text}</span>
+              <span className="flex shrink-0 items-center gap-2">
+                <span className="text-right">
+                  <span className="mono block text-[10px] text-[var(--muted)]">{claim.displayValue}{claim.unit || ''}</span>
+                  {trend && <span className="mono block text-[8px] text-[var(--muted-2)]">较上次 {trend.label}</span>}
+                </span>
+                <span className="mono text-[10px] text-[var(--accent)]" title="点击打开证据">
+                  〔{Math.max(1, analysis.evidence.findIndex((item) => item.claimId === claim.id) + 1)}〕
+                </span>
+                <StatusBadge status={claim.status} />
               </span>
-              <StatusBadge status={claim.status} />
-            </span>
-          </button>
-        ))}
+            </button>
+          );
+        })}
       </div>
     </section>
   );

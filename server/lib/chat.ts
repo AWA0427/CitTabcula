@@ -87,11 +87,10 @@ export function localAnswer(question: string, analysis: AnalysisResult): { answe
     };
   }
 
-  const verified = analysis.claims.filter((claim) => claim.status === 'verified').slice(0, 3);
-  verified.forEach((claim) => addCitation(claim.id));
+  // 无匹配依据时明确拒答，不硬编：哪怕看板里有其他已核验结论，也与用户的问题无关
   return {
-    answer: `当前材料中可确认的结论是：${verified.map((claim) => `${claim.metric} ${claim.displayValue}`).join('；')}如果你问的是材料没有提供的指标，请补充原始数据；我不会用外部知识替你补数字`,
-    citations,
+    answer: '当前材料没有提供与该问题相关的数据或证据，无法下结论；请补充相应材料。',
+    citations: [],
   };
 }
 

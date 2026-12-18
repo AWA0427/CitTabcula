@@ -22,6 +22,7 @@ interface AnalysisState {
   notice: string | null;
   runDemo: (caseId: string) => Promise<void>;
   runText: (input: RunInput) => Promise<void>;
+  loadShared: (analysisId: string) => Promise<void>;
   loadHistory: (id: string) => void;
   removeHistory: (id: string) => void;
   reset: () => void;
@@ -112,6 +113,30 @@ export const useAnalysisStore = create<AnalysisState>()(
         const item = get().history.find((entry) => entry.id === id);
         if (!item) return;
         set({ analysis: item, steps: item.agentSteps, phase: 'ready', error: null });
+      },
+
+      // 【B23】分享链接：按 URL 里的 analysisId 从服务端权威缓存取回结果
+      loadShared: async (analysisId) => {
+        set({ phase: 'loading', steps: [], error: null, notice: null });
+        try {
+          const response = await fetch(`/api/analysis/${encodeURIComponent(analysisId)}`);
+          if (!response.ok) {
+            throw new Error(response.status === 404 ? '分享的分析结果不存在或已过期（服务重启后缓存会清空），请重新分析' : `加载分享结果失败（${response.status}）`);
+          }
+          const data = (await response.json()) as AnalysisResult;
+          set((state) => ({
+            analysis: data,
+            steps: data.agentSteps,
+            phase: 'ready',
+            history: [data, ...state.history.filter((item) => item.id !== data.id)].slice(0, 5),
+          }));
+        } catch (error) {
+          const stillHasAnalysis = Boolean(get().analysis);
+          set({
+            phase: stillHasAnalysis ? 'ready' : 'error',
+            error: error instanceof Error ? error.message : '加载分享结果失败',
+          });
+        }
       },
 
       removeHistory: (id) => {
