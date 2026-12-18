@@ -345,6 +345,19 @@ function AuditHero({ analysis, onEvidence }: { analysis: AnalysisResult; onEvide
               本次分析消耗 {analysis.tokenUsage.total.toLocaleString('zh-CN')} tokens，约 {analysis.tokenUsage.estimatedCostUSD.toFixed(6)} USD（估算）
             </p>
           )}
+          {analysis.credibility && (
+            <div
+              className="mt-2 flex flex-wrap items-center gap-2"
+              title={[...analysis.credibility.blockers, ...analysis.credibility.warnings].slice(0, 2).join('；') || undefined}
+            >
+              <span className={cn('chip', analysis.credibility.score < 70 ? 'chip-warning' : 'chip-verified')}>
+                可信度 {analysis.credibility.score}/100{analysis.credibility.score < 70 && ' · 低于 70，建议复核'}
+              </span>
+              {[...analysis.credibility.blockers, ...analysis.credibility.warnings].slice(0, 2).map((text, index) => (
+                <span key={index} className="text-[9px] text-[var(--muted-2)]">{text}</span>
+              ))}
+            </div>
+          )}
           {blocked && (
             <button type="button" className="mt-3 flex max-w-2xl items-start gap-2 rounded-lg border border-[#d8b06a] bg-[#fff8e8] px-3 py-2 text-left" onClick={() => onEvidence(blocked.id)}>
               <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9a5a16]" />

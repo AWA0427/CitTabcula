@@ -19,6 +19,7 @@ import type {
   TokenUsage,
   ToolCall,
 } from '../../shared/types';
+import { computeCredibility } from './credibility';
 import { buildDemoRun, getDemoCase } from './demo';
 import { callChatJSON, type LLMConfig } from './llm';
 import {
@@ -617,6 +618,7 @@ function finalizeResult(params: {
     model: params.model,
     ai,
     promptVersion: PROMPT_VERSION,
+    credibility: computeCredibility({ critics: params.critics, repairs: params.repairs }),
     ...(params.tokenUsage ? { tokenUsage: params.tokenUsage } : {}),
     elapsedMs: Math.round(now() - params.startedAt),
   };

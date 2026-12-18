@@ -146,6 +146,13 @@ export interface RepairAttempt {
   durationMs: number;
 }
 
+/** 可信度闸门结果：基于未解决的高严重性质疑与失败的修复尝试 */
+export interface CredibilityReport {
+  score: number;
+  blockers: string[];
+  warnings: string[];
+}
+
 /** 单次分析的大模型 token 用量与估算成本（仅 live 模式、拿到 usage 时写入） */
 export interface TokenUsage {
   prompt: number;
@@ -252,6 +259,8 @@ export interface AnalysisResult {
   repairs?: RepairAttempt[];
   /** 生成本次分析所用的 prompt 版本号 */
   promptVersion?: string;
+  /** 可信度闸门结果：按质疑与修复失败情况扣分 */
+  credibility?: CredibilityReport;
   /** 本次分析的大模型 token 用量与估算成本；无 usage 时不存在 */
   tokenUsage?: TokenUsage;
   benchmarks: RetrievedBenchmark[];
