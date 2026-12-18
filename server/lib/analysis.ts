@@ -1198,17 +1198,21 @@ export async function runLiveAnalysis(
       description: kpi.description ?? '',
     }));
   const charts: ChartSpec[] = (synthesis.charts ?? [])
-    .map((chart) => ({
-      ...chart,
-      categories: (chart.categories ?? []).slice(0, 10),
-      series: (chart.series ?? [])
-        .map((series) => ({
-          ...series,
-          data: (series.data ?? []).map((value) => Number(value)).filter((value) => Number.isFinite(value)),
-        }))
-        .filter((series) => series.data.length > 0),
-      claimIds: (chart.claimIds ?? []).filter((id) => validClaimIds.has(id)),
-    }))
+    .map((chart) => {
+      const categories = (chart.categories ?? []).slice(0, 10);
+      return {
+        ...chart,
+        categories,
+        series: (chart.series ?? [])
+          .map((series) => ({
+            ...series,
+            data: (series.data ?? []).map((value) => Number(value)).filter((value) => Number.isFinite(value)),
+          }))
+          // 长度不一致的 series 直接丢弃：宁可少画一条，也不画错位图
+          .filter((series) => series.data.length > 0 && series.data.length === categories.length),
+        claimIds: (chart.claimIds ?? []).filter((id) => validClaimIds.has(id)),
+      };
+    })
     .filter((chart) => ['bar', 'line', 'pie', 'funnel'].includes(chart.type) && chart.categories.length > 0 && chart.series.length > 0)
     .slice(0, 3)
     .map((chart, index) => ({
