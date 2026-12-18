@@ -1,20 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Check,
   CheckCircle2,
   Database,
   Eye,
   EyeOff,
   KeyRound,
   Loader2,
-  Monitor,
-  Moon,
   Palette,
-  RotateCcw,
   Server,
   ShieldCheck,
   SlidersHorizontal,
-  Sun,
   Trash2,
   Wand2,
   XCircle,
@@ -22,9 +17,8 @@ import {
 import type { ApiConfigResponse } from '@shared/types';
 import { AppearancePanel } from '../components/AppearancePanel';
 import { clearClientKey, downloadJSON, fetchConfig, getClientKey, setClientKey } from '../lib/api';
-import { ACCENT_PRESETS, THEME_PRESETS, isLightColor } from '../lib/theme';
 import { useAnalysisStore } from '../store/analysis';
-import { useSettingsStore, type ThemeMode } from '../store/settings';
+import { useSettingsStore } from '../store/settings';
 import { cn } from '../lib/format';
 
 type Section = 'appearance' | 'api' | 'data';
@@ -75,10 +69,10 @@ export function Settings() {
                   type="button"
                   onClick={() => setSection(item.id)}
                   className={cn(
-                    'flex w-full items-start gap-2.5 rounded-xl border-l-2 px-3 py-2.5 text-left transition-colors',
+                    'flex w-full items-start gap-2.5 rounded-xl border-l-2 border-transparent px-3 py-2.5 text-left transition-colors',
                     section === item.id
-                      ? 'border-[var(--seal)] bg-[var(--accent-soft)] text-[var(--ink)]'
-                      : 'border-transparent text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]',
+                      ? 'bg-[var(--accent-soft)] text-[var(--ink)]'
+                      : 'text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]',
                   )}
                 >
                   <Icon className="mt-0.5 h-4 w-4 shrink-0" />
@@ -351,231 +345,6 @@ function ApiSection({
   );
 }
 
-function 外观Section() {
-  const settings = useSettingsStore();
-  const modeOptions: Array<{ value: ThemeMode; label: string; icon: typeof Sun; note: string }> = [
-    { value: 'light', label: '浅色', icon: Sun, note: '新绿 / 鼠尾草' },
-    { value: 'dark', label: '深色', icon: Moon, note: '深林 / 深蓝' },
-    { value: 'system', label: '跟随系统', icon: Monitor, note: '自动切换' },
-    { value: 'custom', label: '自定义', icon: Palette, note: '自己调色' },
-  ];
-
-  return (
-    <>
-      <section className="panel p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <span className="label">外观</span>
-            <h2 className="mt-0.5 font-serif text-lg font-bold">外观与无障碍</h2>
-          </div>
-          <button type="button" className="btn btn-quiet btn-sm" onClick={() => settings.resetAppearance()}>
-            <RotateCcw className="h-3 w-3" /> 恢复默认
-          </button>
-        </div>
-
-        <div className="mt-4">
-          <p className="field-label">主题模式</p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {modeOptions.map((option) => {
-              const Icon = option.icon;
-              const active = settings.mode === option.value;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => {
-                    settings.setMode(option.value);
-                    if (option.value === 'light') {
-                      settings.setCustomBg('#f7fbf3');
-                      settings.setCustomSurface('#ffffff');
-                    }
-                    if (option.value === 'dark') {
-                      settings.setCustomBg('#0f1510');
-                      settings.setCustomSurface('#1a2218');
-                    }
-                  }}
-                  className={cn(
-                    'flex flex-col items-start gap-2 border p-3 text-left transition-colors',
-                    active ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--line)] hover:border-[var(--line-strong)]',
-                  )}
-                >
-                  <Icon className={cn('h-4 w-4', active ? 'text-[var(--accent)]' : 'text-[var(--muted)]')} />
-                  <span className="text-[11px] font-bold">{option.label}</span>
-                  <span className="text-[8px] text-[var(--muted)]">{option.note}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="mt-5">
-          <p className="field-label">强调色</p>
-          <div className="flex flex-wrap items-center gap-2">
-            {ACCENT_PRESETS.map((accent) => (
-              <button
-                key={accent.value}
-                type="button"
-                onClick={() => settings.setAccent(accent.value)}
-                className={cn(
-                  'flex items-center gap-2 border px-2.5 py-1.5 text-[10px] transition-colors',
-                  settings.accent.toLowerCase() === accent.value.toLowerCase()
-                    ? 'border-[var(--ink)] font-bold'
-                    : 'border-[var(--line)] hover:border-[var(--line-strong)]',
-                )}
-              >
-                <span className="h-3.5 w-3.5 rounded-full border border-black/10" style={{ backgroundColor: accent.value }} />
-                {accent.label}
-                {settings.accent.toLowerCase() === accent.value.toLowerCase() && <Check className="h-3 w-3" />}
-              </button>
-            ))}
-            <label className="flex cursor-pointer items-center gap-2 border border-dashed border-[var(--line-strong)] px-2.5 py-1.5 text-[10px] text-[var(--muted)]">
-              <input
-                type="color"
-                value={settings.accent}
-                onChange={(event) => settings.setAccent(event.target.value)}
-                className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
-              />
-              自定义
-            </label>
-          </div>
-        </div>
-
-        <div className="mt-5">
-          <p className="field-label">页面底色预设</p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {THEME_PRESETS.map((preset) => {
-              const active =
-                settings.mode === preset.mode &&
-                settings.customBg.toLowerCase() === preset.bg.toLowerCase() &&
-                settings.customSurface.toLowerCase() === preset.surface.toLowerCase();
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => {
-                    settings.setMode(preset.mode);
-                    settings.setCustomBg(preset.bg);
-                    settings.setCustomSurface(preset.surface);
-                  }}
-                  className={cn(
-                    'flex items-center justify-between gap-3 border p-3 text-left transition-colors',
-                    active ? 'border-[var(--accent)]' : 'border-[var(--line)] hover:border-[var(--line-strong)]',
-                  )}
-                >
-                  <span className="flex items-center gap-3">
-                    <span
-                      className="flex h-9 w-12 items-center justify-center border text-[9px]"
-                      style={{ backgroundColor: preset.bg, color: preset.ink, borderColor: preset.line }}
-                    >
-                      Aa
-                    </span>
-                    <span>
-                      <span className="block text-[10px] font-bold">{preset.label}</span>
-                      <span className="mt-0.5 block text-[8px] text-[var(--muted)]">{preset.description}</span>
-                    </span>
-                  </span>
-                  {active && <Check className="h-3.5 w-3.5 text-[var(--accent)]" />}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="mt-4 grid gap-3 border border-[var(--line)] bg-[var(--surface-2)] p-3 sm:grid-cols-2">
-          <label className="flex items-center justify-between gap-3">
-            <span className="text-[10px] font-semibold">自定义背景</span>
-            <span className="flex items-center gap-2">
-              <input
-                type="color"
-                value={settings.customBg}
-                onChange={(event) => {
-                  settings.setCustomBg(event.target.value);
-                  settings.setMode('custom');
-                }}
-                className="h-7 w-9 cursor-pointer border border-[var(--line)] bg-transparent p-0.5"
-              />
-              <span className="mono text-[9px] text-[var(--muted)]">{settings.customBg}</span>
-            </span>
-          </label>
-          <label className="flex items-center justify-between gap-3">
-            <span className="text-[10px] font-semibold">自定义卡面</span>
-            <span className="flex items-center gap-2">
-              <input
-                type="color"
-                value={settings.customSurface}
-                onChange={(event) => {
-                  settings.setCustomSurface(event.target.value);
-                  settings.setMode('custom');
-                }}
-                className="h-7 w-9 cursor-pointer border border-[var(--line)] bg-transparent p-0.5"
-              />
-              <span className="mono text-[9px] text-[var(--muted)]">{settings.customSurface}</span>
-            </span>
-          </label>
-        </div>
-
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          <div>
-            <p className="field-label">字号</p>
-            <div className="flex gap-1">
-              {[0.9, 1, 1.1, 1.2].map((scale) => (
-                <button
-                  key={scale}
-                  type="button"
-                  onClick={() => settings.setFontScale(scale)}
-                  className={cn(
-                    'flex-1 border py-1.5 text-[10px] transition-colors',
-                    settings.fontScale === scale ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--surface)]' : 'border-[var(--line)] text-[var(--muted)]',
-                  )}
-                >
-                  {Math.round(scale * 100)}%
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Toggle label="减少动效" note="关闭位移动画与过渡" checked={settings.reducedMotion} onChange={settings.setReducedMotion} />
-            <Toggle label="高对比度" note="加深分隔线与状态色" checked={settings.highContrast} onChange={settings.setHighContrast} />
-          </div>
-        </div>
-      </section>
-
-      <section className="panel overflow-hidden">
-        <div className="border-b border-[var(--line)] px-4 py-3">
-          <span className="label">实时预览</span>
-          <h3 className="mt-0.5 font-serif text-[15px] font-bold">即时预览</h3>
-        </div>
-        <div className="grid gap-3 p-4 sm:grid-cols-[1fr_180px]">
-          <div className="panel-2 p-3">
-            <div className="flex items-center justify-between">
-              <span className="chip chip-verified"><CheckCircle2 className="h-2.5 w-2.5" /> 已核验</span>
-              <span className="mono text-[9px] text-[var(--muted-2)]">c-gmv</span>
-            </div>
-            <p className="mt-3 text-[10px] text-[var(--muted)]">Q3 全渠道 GMV</p>
-            <p className="metric mt-1">1,840<span className="ml-1 text-[11px] font-normal text-[var(--muted)]">万元</span></p>
-            <p className="mt-2 border-l-2 border-[var(--accent)] pl-2 text-[10px] leading-5 text-[var(--muted)]">
-              “Q3 全渠道 GMV 完成 <span className="highlight-quote">1,840 万元</span>，季度目标 1,600 万元”
-            </p>
-          </div>
-          <div className="space-y-2">
-            <div className="border border-[var(--line)] p-2">
-              <p className="text-[9px] text-[var(--muted)]">主题</p>
-              <p className="mt-1 text-[10px] font-bold">{settings.mode === 'custom' ? (isLightColor(settings.customBg) ? '自定义浅色' : '自定义深色') : settings.mode}</p>
-            </div>
-            <div className="border border-[var(--line)] p-2">
-              <p className="text-[9px] text-[var(--muted)]">强调色</p>
-              <div className="mt-1.5 h-2 w-full" style={{ backgroundColor: settings.accent }} />
-            </div>
-            <div className="border border-[var(--line)] p-2">
-              <p className="text-[9px] text-[var(--muted)]">配置已自动保存</p>
-              <p className="mt-1 text-[10px] font-bold">localStorage</p>
-            </div>
-          </div>
-        </div>
-      </section>
-    </>
-  );
-}
 
 function Toggle({ label, note, checked, onChange }: { label: string; note: string; checked: boolean; onChange: (value: boolean) => void }) {
   return (

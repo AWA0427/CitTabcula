@@ -151,7 +151,6 @@ export function AppShell() {
               onClick={() => setSidebarCollapsed((value) => !value)}
               aria-label={sidebarCollapsed ? '展开侧栏' : '收起侧栏'}
               aria-expanded={!sidebarCollapsed}
-              title={sidebarCollapsed ? '展开侧栏（Ctrl + B）' : '收起侧栏（Ctrl + B）'}
             >
               {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
             </button>

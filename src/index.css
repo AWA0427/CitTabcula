@@ -856,10 +856,6 @@ h3,
     padding-right: 0;
   }
 
-  .sidebar.collapsed .nav-item::before {
-    left: -5px;
-  }
-
   .sidebar.collapsed .sidebar-head {
     justify-content: center;
     padding-left: 0;
@@ -936,19 +932,7 @@ h3,
   transition: color 160ms ease, background-color 160ms ease, transform 160ms ease;
 }
 
-/* 当前项：朱砂竖线 + 墨绿底，竖线带生长动画 */
-.nav-item::before {
-  content: "";
-  position: absolute;
-  left: -2px;
-  top: 50%;
-  width: 3px;
-  height: 0;
-  transform: translateY(-50%);
-  background: var(--seal);
-  border-radius: 0 3px 3px 0;
-  transition: height 240ms cubic-bezier(0.22, 1, 0.36, 1);
-}
+/* 当前项：只靠墨绿底 + 强调色文字区分，不画左侧竖线 */
 
 .nav-item:hover {
   color: var(--ink);
@@ -966,10 +950,6 @@ h3,
 .nav-item.active {
   color: var(--accent);
   background: var(--accent-soft);
-}
-
-.nav-item.active::before {
-  height: 20px;
 }
 
 .nav-icon {
@@ -1037,10 +1017,6 @@ h3,
 .history-item.is-current {
   border-color: var(--accent-border);
   background: var(--accent-soft);
-}
-
-.history-item.is-current::before {
-  background: var(--seal);
 }
 
 .topbar {
