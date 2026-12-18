@@ -1,0 +1,135 @@
+{
+  "file": "demo-clean.md",
+  "mode": "local",
+  "claims": [
+    {
+      "id": "c-1",
+      "metric": "全渠道 GMV 为 5 亿元",
+      "value": 5,
+      "displayValue": "5 亿",
+      "status": "verified"
+    },
+    {
+      "id": "c-2",
+      "metric": "毛利率",
+      "value": 42,
+      "displayValue": "42 %",
+      "status": "verified"
+    },
+    {
+      "id": "c-3",
+      "metric": "退货率",
+      "value": 12,
+      "displayValue": "12 %",
+      "status": "verified"
+    },
+    {
+      "id": "c-4",
+      "metric": "线上渠道 GMV 为 3.2 亿",
+      "value": 3.2,
+      "displayValue": "3.2 亿",
+      "status": "verified"
+    },
+    {
+      "id": "c-5",
+      "metric": "客服响应时长",
+      "value": 118,
+      "displayValue": "118 ms",
+      "status": "verified"
+    },
+    {
+      "id": "c-6",
+      "metric": "销售额",
+      "value": 1200,
+      "displayValue": "1200 万",
+      "status": "verified"
+    },
+    {
+      "id": "c-7",
+      "metric": "季度目标达成率",
+      "value": 115,
+      "displayValue": "115 %",
+      "status": "verified"
+    }
+  ],
+  "critics": [],
+  "repairs": [],
+  "credibility": {
+    "score": 100,
+    "blockers": [],
+    "warnings": []
+  },
+  "benchmarkGaps": [
+    {
+      "claimId": "c-1",
+      "metric": "全渠道 GMV 为 5 亿元",
+      "actual": 5,
+      "verdict": "no-benchmark",
+      "explanation": "当前基准库为定性摘要，暂无该指标的数值区间"
+    },
+    {
+      "claimId": "c-2",
+      "metric": "毛利率",
+      "actual": 42,
+      "verdict": "no-benchmark",
+      "explanation": "当前基准库为定性摘要，暂无该指标的数值区间"
+    },
+    {
+      "claimId": "c-3",
+      "metric": "退货率",
+      "actual": 12,
+      "verdict": "no-benchmark",
+      "explanation": "当前基准库为定性摘要，暂无该指标的数值区间"
+    },
+    {
+      "claimId": "c-4",
+      "metric": "线上渠道 GMV 为 3.2 亿",
+      "actual": 3.2,
+      "verdict": "no-benchmark",
+      "explanation": "当前基准库为定性摘要，暂无该指标的数值区间"
+    },
+    {
+      "claimId": "c-5",
+      "metric": "客服响应时长",
+      "actual": 118,
+      "verdict": "no-benchmark",
+      "explanation": "当前基准库为定性摘要，暂无该指标的数值区间"
+    },
+    {
+      "claimId": "c-6",
+      "metric": "销售额",
+      "actual": 1200,
+      "verdict": "no-benchmark",
+      "explanation": "当前基准库为定性摘要，暂无该指标的数值区间"
+    }
+  ],
+  "promptVersion": "cit-v3.1",
+  "safety": {
+    "passed": true,
+    "citationCoverage": 100,
+    "blockedClaims": 0,
+    "injectionDetected": false,
+    "checks": [
+      {
+        "label": "数值可追溯",
+        "passed": true
+      },
+      {
+        "label": "引用覆盖",
+        "passed": true
+      },
+      {
+        "label": "无依据主张拦截",
+        "passed": true
+      },
+      {
+        "label": "PII 脱敏",
+        "passed": true
+      },
+      {
+        "label": "Prompt Injection 防护",
+        "passed": true
+      }
+    ]
+  }
+}

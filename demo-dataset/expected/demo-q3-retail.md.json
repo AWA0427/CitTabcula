@@ -1,0 +1,184 @@
+{
+  "file": "demo-q3-retail.md",
+  "mode": "local",
+  "claims": [
+    {
+      "id": "c-1",
+      "metric": "# 澄野生活 2026 年 Q3",
+      "value": 3,
+      "displayValue": "3",
+      "status": "verified"
+    },
+    {
+      "id": "c-2",
+      "metric": "2026 年 Q3 全渠道 GM",
+      "value": 5,
+      "displayValue": "5 亿",
+      "status": "verified"
+    },
+    {
+      "id": "c-3",
+      "metric": "同比",
+      "value": 28.4,
+      "displayValue": "28.4 %",
+      "status": "verified"
+    },
+    {
+      "id": "c-4",
+      "metric": "季度目标达成率",
+      "value": 115,
+      "displayValue": "115 %",
+      "status": "verified"
+    },
+    {
+      "id": "c-5",
+      "metric": "线上渠道 GMV 完成 3.2",
+      "value": 3.2,
+      "displayValue": "3.2 亿",
+      "status": "verified"
+    },
+    {
+      "id": "c-6",
+      "metric": "退货率",
+      "value": 12,
+      "displayValue": "12 %",
+      "status": "verified"
+    },
+    {
+      "id": "c-7",
+      "metric": "毛利率",
+      "value": 42,
+      "displayValue": "42 %",
+      "status": "verified"
+    },
+    {
+      "id": "c-8",
+      "metric": "客服响应时长",
+      "value": 118,
+      "displayValue": "118 ms",
+      "status": "verified"
+    },
+    {
+      "id": "c-9",
+      "metric": "客单价",
+      "value": 238,
+      "displayValue": "238 元",
+      "status": "verified"
+    },
+    {
+      "id": "c-10",
+      "metric": "复购率",
+      "value": 27,
+      "displayValue": "27 %",
+      "status": "verified"
+    },
+    {
+      "id": "c-11",
+      "metric": "销售团队",
+      "value": 24,
+      "displayValue": "24",
+      "status": "verified"
+    },
+    {
+      "id": "c-12",
+      "metric": "人均产出",
+      "value": 208,
+      "displayValue": "208 万",
+      "status": "verified"
+    },
+    {
+      "id": "c-13",
+      "metric": "促销期投放费用",
+      "value": 800,
+      "displayValue": "800 万",
+      "status": "verified"
+    },
+    {
+      "id": "c-14",
+      "metric": "> 说明本材料故意在「全渠道",
+      "value": 5,
+      "displayValue": "5 亿",
+      "status": "verified"
+    }
+  ],
+  "critics": [],
+  "repairs": [],
+  "credibility": {
+    "score": 100,
+    "blockers": [],
+    "warnings": []
+  },
+  "benchmarkGaps": [
+    {
+      "claimId": "c-1",
+      "metric": "# 澄野生活 2026 年 Q3",
+      "actual": 3,
+      "verdict": "no-benchmark",
+      "explanation": "当前基准库为定性摘要，暂无该指标的数值区间"
+    },
+    {
+      "claimId": "c-2",
+      "metric": "2026 年 Q3 全渠道 GM",
+      "actual": 5,
+      "verdict": "no-benchmark",
+      "explanation": "当前基准库为定性摘要，暂无该指标的数值区间"
+    },
+    {
+      "claimId": "c-3",
+      "metric": "同比",
+      "actual": 28.4,
+      "verdict": "no-benchmark",
+      "explanation": "当前基准库为定性摘要，暂无该指标的数值区间"
+    },
+    {
+      "claimId": "c-4",
+      "metric": "季度目标达成率",
+      "actual": 115,
+      "verdict": "no-benchmark",
+      "explanation": "当前基准库为定性摘要，暂无该指标的数值区间"
+    },
+    {
+      "claimId": "c-5",
+      "metric": "线上渠道 GMV 完成 3.2",
+      "actual": 3.2,
+      "verdict": "no-benchmark",
+      "explanation": "当前基准库为定性摘要，暂无该指标的数值区间"
+    },
+    {
+      "claimId": "c-6",
+      "metric": "退货率",
+      "actual": 12,
+      "verdict": "no-benchmark",
+      "explanation": "当前基准库为定性摘要，暂无该指标的数值区间"
+    }
+  ],
+  "promptVersion": "cit-v3.1",
+  "safety": {
+    "passed": true,
+    "citationCoverage": 100,
+    "blockedClaims": 0,
+    "injectionDetected": false,
+    "checks": [
+      {
+        "label": "数值可追溯",
+        "passed": true
+      },
+      {
+        "label": "引用覆盖",
+        "passed": true
+      },
+      {
+        "label": "无依据主张拦截",
+        "passed": true
+      },
+      {
+        "label": "PII 脱敏",
+        "passed": true
+      },
+      {
+        "label": "Prompt Injection 防护",
+        "passed": true
+      }
+    ]
+  }
+}

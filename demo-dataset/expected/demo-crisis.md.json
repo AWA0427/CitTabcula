@@ -1,0 +1,100 @@
+{
+  "file": "demo-crisis.md",
+  "mode": "local",
+  "claims": [
+    {
+      "id": "c-1",
+      "metric": "目标是在下季度实现 GMV 10",
+      "value": 100,
+      "displayValue": "100 亿",
+      "status": "verified"
+    },
+    {
+      "id": "c-2",
+      "metric": "客户满意度提升到 99%退款率",
+      "value": 99,
+      "displayValue": "99 %",
+      "status": "verified"
+    },
+    {
+      "id": "c-3",
+      "metric": "所有渠道 ROI 都大于 5 倍",
+      "value": 5,
+      "displayValue": "5 倍",
+      "status": "verified"
+    },
+    {
+      "id": "c-4",
+      "metric": "人数 24 人效率已经是行业最",
+      "value": 24,
+      "displayValue": "24",
+      "status": "verified"
+    }
+  ],
+  "critics": [],
+  "repairs": [],
+  "credibility": {
+    "score": 100,
+    "blockers": [],
+    "warnings": []
+  },
+  "benchmarkGaps": [
+    {
+      "claimId": "c-1",
+      "metric": "目标是在下季度实现 GMV 10",
+      "actual": 100,
+      "verdict": "no-benchmark",
+      "explanation": "当前基准库为定性摘要，暂无该指标的数值区间"
+    },
+    {
+      "claimId": "c-2",
+      "metric": "客户满意度提升到 99%退款率",
+      "actual": 99,
+      "verdict": "no-benchmark",
+      "explanation": "当前基准库为定性摘要，暂无该指标的数值区间"
+    },
+    {
+      "claimId": "c-3",
+      "metric": "所有渠道 ROI 都大于 5 倍",
+      "actual": 5,
+      "verdict": "no-benchmark",
+      "explanation": "当前基准库为定性摘要，暂无该指标的数值区间"
+    },
+    {
+      "claimId": "c-4",
+      "metric": "人数 24 人效率已经是行业最",
+      "actual": 24,
+      "verdict": "no-benchmark",
+      "explanation": "当前基准库为定性摘要，暂无该指标的数值区间"
+    }
+  ],
+  "promptVersion": "cit-v3.1",
+  "safety": {
+    "passed": true,
+    "citationCoverage": 100,
+    "blockedClaims": 0,
+    "injectionDetected": false,
+    "checks": [
+      {
+        "label": "数值可追溯",
+        "passed": true
+      },
+      {
+        "label": "引用覆盖",
+        "passed": true
+      },
+      {
+        "label": "无依据主张拦截",
+        "passed": true
+      },
+      {
+        "label": "PII 脱敏",
+        "passed": true
+      },
+      {
+        "label": "Prompt Injection 防护",
+        "passed": true
+      }
+    ]
+  }
+}

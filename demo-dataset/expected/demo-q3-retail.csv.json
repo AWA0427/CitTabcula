@@ -1,0 +1,251 @@
+{
+  "file": "demo-q3-retail.csv",
+  "mode": "local",
+  "claims": [
+    {
+      "id": "c-1",
+      "metric": "2026-01,102,8%,线",
+      "value": -11028,
+      "displayValue": "-01,102,8 %",
+      "status": "partial"
+    },
+    {
+      "id": "c-2",
+      "metric": "2026-02,98,9%,线上",
+      "value": -2989,
+      "displayValue": "-02,98,9 %",
+      "status": "partial"
+    },
+    {
+      "id": "c-3",
+      "metric": "2026-03,105,10%,",
+      "value": -310510,
+      "displayValue": "-03,105,10 %",
+      "status": "partial"
+    },
+    {
+      "id": "c-4",
+      "metric": "2026-04,101,11%,",
+      "value": -410111,
+      "displayValue": "-04,101,11 %",
+      "status": "partial"
+    },
+    {
+      "id": "c-5",
+      "metric": "2026-05,99,12%,线",
+      "value": -59912,
+      "displayValue": "-05,99,12 %",
+      "status": "partial"
+    },
+    {
+      "id": "c-6",
+      "metric": "2026-06,110,8%,线",
+      "value": -61108,
+      "displayValue": "-06,110,8 %",
+      "status": "partial"
+    },
+    {
+      "id": "c-7",
+      "metric": "2026-07,104,9%,线",
+      "value": -71049,
+      "displayValue": "-07,104,9 %",
+      "status": "partial"
+    },
+    {
+      "id": "c-8",
+      "metric": "2026-08,108,10%,",
+      "value": -810810,
+      "displayValue": "-08,108,10 %",
+      "status": "partial"
+    },
+    {
+      "id": "c-9",
+      "metric": "2026-09,97,11%,线",
+      "value": -99711,
+      "displayValue": "-09,97,11 %",
+      "status": "partial"
+    },
+    {
+      "id": "c-10",
+      "metric": "2026-10,103,12%,",
+      "value": -1010312,
+      "displayValue": "-10,103,12 %",
+      "status": "partial"
+    },
+    {
+      "id": "c-11",
+      "metric": "2026-11,100,8%,线",
+      "value": -111008,
+      "displayValue": "-11,100,8 %",
+      "status": "partial"
+    },
+    {
+      "id": "c-12",
+      "metric": "2026-12,106,9%,线",
+      "value": -121069,
+      "displayValue": "-12,106,9 %",
+      "status": "partial"
+    },
+    {
+      "id": "c-13",
+      "metric": "2026-01,95,10%,线",
+      "value": -19510,
+      "displayValue": "-01,95,10 %",
+      "status": "partial"
+    },
+    {
+      "id": "c-14",
+      "metric": "2026-02,109,11%,",
+      "value": -210911,
+      "displayValue": "-02,109,11 %",
+      "status": "partial"
+    },
+    {
+      "id": "c-15",
+      "metric": "2026-03,102,12%,",
+      "value": -310212,
+      "displayValue": "-03,102,12 %",
+      "status": "partial"
+    },
+    {
+      "id": "c-16",
+      "metric": "2026-04,101,8%,线",
+      "value": -41018,
+      "displayValue": "-04,101,8 %",
+      "status": "partial"
+    },
+    {
+      "id": "c-17",
+      "metric": "2026-05,104,9%,线",
+      "value": -51049,
+      "displayValue": "-05,104,9 %",
+      "status": "partial"
+    },
+    {
+      "id": "c-18",
+      "metric": "2026-06,99,10%,线",
+      "value": -69910,
+      "displayValue": "-06,99,10 %",
+      "status": "partial"
+    }
+  ],
+  "critics": [
+    {
+      "id": "critic-1",
+      "claimId": "c-1",
+      "severity": "medium",
+      "type": "unsupported",
+      "confidence": 0.6,
+      "note": "引文存在，但数值未能在引文中直接核对"
+    },
+    {
+      "id": "critic-2",
+      "claimId": "c-2",
+      "severity": "medium",
+      "type": "unsupported",
+      "confidence": 0.6,
+      "note": "引文存在，但数值未能在引文中直接核对"
+    },
+    {
+      "id": "critic-3",
+      "claimId": "c-3",
+      "severity": "medium",
+      "type": "unsupported",
+      "confidence": 0.6,
+      "note": "引文存在，但数值未能在引文中直接核对"
+    },
+    {
+      "id": "critic-4",
+      "claimId": "c-4",
+      "severity": "medium",
+      "type": "unsupported",
+      "confidence": 0.6,
+      "note": "引文存在，但数值未能在引文中直接核对"
+    },
+    {
+      "id": "critic-5",
+      "claimId": "c-5",
+      "severity": "medium",
+      "type": "unsupported",
+      "confidence": 0.6,
+      "note": "引文存在，但数值未能在引文中直接核对"
+    },
+    {
+      "id": "critic-6",
+      "claimId": "c-6",
+      "severity": "medium",
+      "type": "unsupported",
+      "confidence": 0.6,
+      "note": "引文存在，但数值未能在引文中直接核对"
+    }
+  ],
+  "repairs": [
+    {
+      "id": "repair-1",
+      "claimId": "c-1",
+      "round": 1,
+      "before": "-01,102,8 %",
+      "after": "",
+      "action": "reextract",
+      "outcome": "failed",
+      "durationMs": 0
+    },
+    {
+      "id": "repair-2",
+      "claimId": "c-2",
+      "round": 1,
+      "before": "-02,98,9 %",
+      "after": "",
+      "action": "reextract",
+      "outcome": "failed",
+      "durationMs": 0
+    },
+    {
+      "id": "repair-3",
+      "claimId": "c-3",
+      "round": 1,
+      "before": "-03,105,10 %",
+      "after": "",
+      "action": "reextract",
+      "outcome": "failed",
+      "durationMs": 0
+    }
+  ],
+  "credibility": {
+    "score": 85,
+    "blockers": [],
+    "warnings": [
+      "3 条结论未能自动修复"
+    ]
+  },
+  "benchmarkGaps": [],
+  "promptVersion": "cit-v3.1",
+  "safety": {
+    "passed": false,
+    "citationCoverage": 0,
+    "blockedClaims": 18,
+    "injectionDetected": false,
+    "checks": [
+      {
+        "label": "数值可追溯",
+        "passed": false
+      },
+      {
+        "label": "引用覆盖",
+        "passed": false
+      },
+      {
+        "label": "无依据主张拦截",
+        "passed": true
+      },
+      {
+        "label": "PII 脱敏",
+        "passed": true
+      },
+      {
+        "label": "Prompt Injection 防护",
+        "passed": true
+      }
+    ]
+  }
+}
