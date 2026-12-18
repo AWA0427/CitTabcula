@@ -95,33 +95,51 @@ async function handleErrorResponse(response: Response): Promise<never> {
   throw new Error(text.slice(0, 200) || `请求失败（${response.status}）`);
 }
 
+/** 分析流断线重连：网络/流中断最多重试 2 次（指数退避）；用户主动取消不重试 */
+const STREAM_MAX_RETRIES = 2;
+
 export async function streamAnalysis(
   input: AnalyzeRequest & { demoCaseId?: string },
   handlers: StreamHandlers,
   signal?: AbortSignal,
 ): Promise<AnalysisResult | null> {
-  const response = await fetch('/api/analyze', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      ...input,
-      clientKey: getClientKey() || undefined,
-    }),
-    signal,
-  });
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= STREAM_MAX_RETRIES; attempt += 1) {
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    try {
+      const response = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...input,
+          clientKey: getClientKey() || undefined,
+        }),
+        signal,
+      });
 
-  if (!response.ok) return handleErrorResponse(response);
+      if (!response.ok) return handleErrorResponse(response);
 
-  let result: AnalysisResult | null = null;
-  await consumeSSE(response, {
-    onEvent: (event) => {
-      if (event.type === 'result') result = event.data;
-      if (event.type === 'error') handlers.onError?.(event.message);
-      handlers.onEvent(event);
-    },
-    onError: handlers.onError,
-  });
-  return result;
+      let result: AnalysisResult | null = null;
+      await consumeSSE(response, {
+        onEvent: (event) => {
+          if (event.type === 'result') result = event.data;
+          if (event.type === 'error') handlers.onError?.(event.message);
+          handlers.onEvent(event);
+        },
+        onError: handlers.onError,
+      });
+      return result;
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      lastError = error;
+      if (attempt >= STREAM_MAX_RETRIES) break;
+      await new Promise((resolve) => setTimeout(resolve, 800 * (attempt + 1)));
+    }
+  }
+  const detail = lastError instanceof Error ? lastError.message : '连接中断';
+  const message = `连接中断，已重试 ${STREAM_MAX_RETRIES} 次仍失败：${detail}`;
+  handlers.onError?.(message);
+  throw lastError instanceof Error ? lastError : new Error(message);
 }
 
 export async function streamChat(
