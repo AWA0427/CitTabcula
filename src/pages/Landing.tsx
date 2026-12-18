@@ -6,7 +6,6 @@ import {
   FileUp,
   MousePointerClick,
   ScanSearch,
-  Sparkles,
   TriangleAlert,
   X,
 } from 'lucide-react';
@@ -158,12 +157,11 @@ export function Landing() {
                   登录
                 </button>
               </div>
-              <p className="mt-3 text-[12px] text-[var(--muted)]">不用登录也能看三个示例；登录后可以上传自己的材料</p>
 
-              <div className="mt-7 max-w-xl">
+              <div className="mt-8 max-w-xl">
                 <div className="flex items-center gap-2">
                   <span className="label">8 步流水线</span>
-                  <span className="text-[12px] text-[var(--muted-2)]">每一步都留痕，质疑不过就不进摘要</span>
+                  <span className="text-[12px] text-[var(--muted-2)]">质疑不过，就不进摘要</span>
                 </div>
                 <div className="mt-2 grid grid-cols-4 gap-1.5 sm:grid-cols-8" aria-hidden="true">
                   {PIPELINE.map((step, index) => {
@@ -208,41 +206,45 @@ export function Landing() {
         </section>
 
         <section id="about" data-reveal className="border-y border-[var(--line)] bg-[var(--surface)]">
-          <div className="container-wide pb-2 pt-10">
-            <div className="kicker">关于</div>
-            <h2 className="display-lg mt-3">先看证据，再信结论</h2>
-            <p className="mt-3 max-w-xl text-[15px] leading-7 text-[var(--muted)]">
-              CitTabcula 不是直接让 AI 写报告：它先找数字和原文，再算公式、查基准，最后把没证据的结论拦下来。
-            </p>
-          </div>
-          <div className="container-wide grid grid-cols-2 divide-x divide-[var(--line)] border-t border-[var(--line)] md:grid-cols-4">
-            {[
-              { value: '27', label: '示例主张', note: '每条带原文' },
-              { value: '96.3%', label: '引用覆盖', note: '26 条通过' },
-              { value: '1', label: '被拦截', note: '同比缺基期' },
-              { value: '8', label: '处理步骤', note: '全程可看' },
-            ].map((item) => (
-              <div key={item.label} className="px-5 py-5">
-                <p className="mono text-2xl font-semibold">{item.value}</p>
-                <p className="mt-1 text-[11px] font-semibold">{item.label}</p>
-                <p className="mt-0.5 text-[9px] text-[var(--muted)]">{item.note}</p>
+          <div className="container-wide py-12">
+            <div className="grid gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-end">
+              <div>
+                <div className="kicker">关于</div>
+                <h2 className="display-md mt-3 font-serif">先看证据，再信结论</h2>
+                <p className="mt-3 max-w-md text-[15px] leading-7 text-[var(--muted)]">
+                  CitTabcula 不直接让 AI 写报告：它先找数字和原文，再算公式、查基准，最后把没证据的结论拦下来。
+                </p>
               </div>
-            ))}
+              <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--line)] sm:grid-cols-4">
+                {[
+                  { value: '27', label: '示例主张', note: '每条带原文' },
+                  { value: '96.3%', label: '引用覆盖', note: '26 条通过' },
+                  { value: '1', label: '被拦截', note: '同比缺基期' },
+                  { value: '8', label: '处理步骤', note: '全程可看' },
+                ].map((item) => (
+                  <div key={item.label} className="bg-[var(--surface)] px-4 py-4">
+                    <dd className="mono text-[22px] font-semibold text-[var(--ink)]">{item.value}</dd>
+                    <dt className="mt-1.5 text-[13px] font-semibold text-[var(--ink)]">{item.label}</dt>
+                    <p className="mt-0.5 text-[12px] text-[var(--muted-2)]">{item.note}</p>
+                  </div>
+                ))}
+              </dl>
+            </div>
           </div>
         </section>
 
-        <section data-reveal className="container-wide py-14 lg:py-20">
+        <section data-reveal className="container-wide py-12 lg:py-16">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <div className="kicker">三步</div>
-              <h2 className="display-lg mt-3">怎么用</h2>
+              <h2 className="display-md mt-3 font-serif">怎么用</h2>
             </div>
-            <button type="button" className="btn btn-ghost" onClick={() => navigate('/about')}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('/about')}>
               看完整说明 <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
+          <ol className="mt-6 grid gap-4 md:grid-cols-3">
             {[
               { icon: FileUp, step: '01', title: '放材料', body: '粘贴文本，或上传 .txt / .md / .csv；也可以直接选一个示例' },
               { icon: ScanSearch, step: '02', title: '看结论', body: '看板给出 KPI、图表、问题和待办，每个数字都能点开' },
@@ -250,53 +252,30 @@ export function Landing() {
             ].map((item) => {
               const Icon = item.icon;
               return (
-                <article key={item.step} className="panel hover-lift fade-up p-5" style={{ animationDelay: `${Number(item.step) * 80}ms` }}>
+                <li key={item.step} className="panel p-5">
                   <div className="flex items-center justify-between">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]">
-                      <Icon className="h-5 w-5" />
-                    </span>
-                    <span className="mono text-[10px] text-[var(--muted-2)]">{item.step}</span>
+                    <span className="folio">№ {item.step}</span>
+                    <Icon className="h-4 w-4 text-[var(--accent)]" />
                   </div>
-                  <h3 className="mt-5 text-[18px] font-bold">{item.title}</h3>
+                  <h3 className="mt-4 text-[18px] font-bold">{item.title}</h3>
                   <p className="mt-2 text-[15px] leading-7 text-[var(--muted)]">{item.body}</p>
-                </article>
+                </li>
               );
             })}
-          </div>
-
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--line)] bg-[var(--surface-2)] px-4 py-3">
-            <p className="text-[11px] text-[var(--muted)]">三个示例已经在工作台里，不用在这里找</p>
-            <button type="button" className="btn btn-primary" onClick={() => navigate('/app')}>
-              打开示例 <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
+          </ol>
         </section>
 
-        <section data-reveal className="container-wide pb-16 text-center lg:pb-24">
-          <span className="seal mx-auto">证</span>
-          <h2 className="display-lg mt-5">先看证据，再信结论</h2>
-          <p className="mt-3 text-[15px] text-[var(--muted)]">打开工作台，点任意数字试试</p>
-          <div className="mt-5 flex justify-center gap-2">
-            <button type="button" className="btn btn-primary btn-lg" onClick={() => navigate('/app')}>
-              开始 <ArrowRight className="h-4 w-4" />
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={() => navigate('/about')}>
-              关于 CitTabcula
-            </button>
-          </div>
-        </section>
-
-        <section id="login" data-reveal className="relative border-t border-[var(--line)] py-14 lg:py-20">
+        <section id="login" data-reveal className="relative border-t border-[var(--line)] py-12 lg:py-16">
           <div className="container-wide grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
             <div>
               <div className="kicker">账号</div>
-              <h2 className="display-lg mt-3">登录后，上传自己的材料</h2>
+              <h2 className="display-md mt-3 font-serif">登录后，上传自己的材料</h2>
               <p className="mt-3 max-w-lg text-[15px] leading-7 text-[var(--muted)]">
-                登录 / 注册在首页下方慢慢浮现，不用跳来跳去；只看三个示例，仍然不用登录。
+                登录 / 注册就在这一页完成，不用跳来跳去；只想看三个示例，仍然不用登录。
               </p>
               <div className="mt-5 flex flex-wrap gap-2">
-                <button type="button" className="btn btn-primary btn-lg" onClick={() => navigate('/app')}>
-                  先看示例 <ArrowRight className="h-4 w-4" />
+                <button type="button" className="btn btn-primary" onClick={() => navigate('/app')}>
+                  先看示例 <ArrowRight className="h-3.5 w-3.5" />
                 </button>
                 <button type="button" className="btn btn-ghost" onClick={() => navigate('/login')}>
                   单独打开登录页
@@ -313,14 +292,13 @@ export function Landing() {
           <div className="flex items-center gap-3">
             <Logo compact />
             <div>
-              <p className="text-[11px] font-semibold">CitTabcula 证链表</p>
-              <p className="mt-0.5 text-[9px] text-[var(--muted)]">可审计的 AI 经营分析台</p>
+              <p className="text-[13px] font-semibold">CitTabcula 证链表</p>
+              <p className="mt-0.5 text-[12px] text-[var(--muted)]">可审计的 AI 经营分析台</p>
             </div>
           </div>
-          <div className="flex gap-4 text-[10px] text-[var(--muted)]">
+          <div className="flex gap-2 text-[13px] text-[var(--muted)]">
             <button type="button" onClick={() => scrollTo('about')} className="rounded-full px-3 py-1.5 hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">关于</button>
             <button type="button" onClick={() => scrollTo('login')} className="rounded-full px-3 py-1.5 hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">登录</button>
-            <span>2026 AI Web 挑战赛</span>
           </div>
         </div>
       </footer>
@@ -335,14 +313,6 @@ function EvidencePreview() {
     <div className="hero-parallax relative mx-auto max-w-[520px]">
       <div className="absolute -inset-3 rotate-2 rounded-[34px] border border-[var(--accent-border)] bg-[color-mix(in_srgb,var(--accent)_5%,transparent)]" />
       <div className="absolute -inset-6 -rotate-1 rounded-[42px] border border-[var(--line)] opacity-60" />
-      <div className="glass float-slow absolute -left-3 -top-4 z-20 hidden items-center gap-2 px-3 py-2 sm:flex">
-        <span className="status-dot text-[var(--verified)]" />
-        <span className="text-[10px] font-semibold">27 条主张</span>
-      </div>
-      <div className="glass float-slow delay absolute -bottom-5 -right-3 z-20 hidden px-3 py-2 sm:block">
-        <p className="mono text-[13px] font-semibold text-[var(--verified)]">96.3%</p>
-        <p className="text-[10px] text-[var(--muted)]">引用覆盖</p>
-      </div>
 
       <div className="glass relative z-10 overflow-hidden p-4 shadow-[var(--shadow-lg)] sm:p-5">
         <span className="scan-line" />
@@ -431,10 +401,6 @@ function EvidencePreview() {
           </div>
         </div>
       )}
-
-      <div className="absolute -left-3 top-24 hidden sm:block">
-        <Sparkles className="h-5 w-5 text-[var(--accent)] opacity-60" />
-      </div>
     </div>
   );
 }

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ChevronRight,
-  CircleHelp,
   FileSearch,
   History,
   Info,
@@ -135,23 +134,28 @@ export function AppShell() {
         ? '关于'
         : '工作台';
 
+  /** 在工作台里把当前报告名接在面包屑后面，顶栏就不再是空话 */
+  const showAnalysisTitle = location.pathname.startsWith('/app') && Boolean(currentAnalysis);
+
   return (
     <div className={cn('app-shell', sidebarCollapsed && 'sidebar-collapsed')}>
       {menuOpen && <div className="overlay z-40 lg:hidden" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
       <aside className={cn('sidebar', menuOpen && 'open', sidebarCollapsed && 'collapsed')}>
-        <div className="sidebar-head flex h-[var(--header)] shrink-0 items-center justify-between gap-2 border-b border-[var(--line)] px-3">
+        <div className={cn('sidebar-head flex h-[var(--header)] shrink-0 items-center border-b border-[var(--line)] px-3', sidebarCollapsed ? 'justify-center' : 'justify-between gap-2')}>
           <Logo compact={sidebarCollapsed} />
           <div className="flex items-center gap-1">
+            {/* 开关用 fixed 定位：展开 / 收起时点击区域都在窗口左下角同一位置 */}
             <button
               type="button"
-              className="btn btn-icon btn-quiet rail-hide hidden lg:inline-flex"
-              onClick={() => setSidebarCollapsed(true)}
-              aria-label="收起侧栏"
-              title="收起侧栏（Ctrl + B）"
+              className="sidebar-toggle"
+              onClick={() => setSidebarCollapsed((value) => !value)}
+              aria-label={sidebarCollapsed ? '展开侧栏' : '收起侧栏'}
+              aria-expanded={!sidebarCollapsed}
+              title={sidebarCollapsed ? '展开侧栏（Ctrl + B）' : '收起侧栏（Ctrl + B）'}
             >
-              <PanelLeftClose className="h-4 w-4" />
+              {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
             </button>
-            <button type="button" className="btn btn-icon btn-quiet lg:hidden" onClick={() => setMenuOpen(false)} aria-label="关闭菜单">
+            <button type="button" className="btn btn-icon btn-quiet only-mobile" onClick={() => setMenuOpen(false)} aria-label="关闭菜单">
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -166,7 +170,7 @@ export function AppShell() {
                 to={item.to}
                 onClick={() => setMenuOpen(false)}
                 className={({ isActive }) => cn('nav-item', isActive && 'active')}
-                title={sidebarCollapsed ? `${item.label} · ${item.hint}` : item.hint}
+                title={sidebarCollapsed ? `${item.label} · ${item.hint}` : undefined}
               >
                 <Icon className="nav-icon h-4 w-4" />
                 <span className="rail-hide flex-1">{item.label}</span>
@@ -218,18 +222,14 @@ export function AppShell() {
                         title={item.title}
                       >
                         <p className="truncate pr-5 text-[13px] font-semibold">{item.title}</p>
-                        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-[var(--muted-2)]">
-                          <span>{item.mode === 'demo' ? '示例' : item.mode === 'local' ? '本地' : '实时'}</span>
-                          <span>·</span>
-                          <span>{relativeTime(item.createdAt)}</span>
-                          <span>·</span>
-                          <span>{item.claims.length} 条主张</span>
-                          {item.safety.blockedClaims > 0 && (
-                            <>
-                              <span>·</span>
-                              <span className="text-[var(--seal)]">拦截 {item.safety.blockedClaims}</span>
-                            </>
-                          )}
+                        <p className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-[var(--muted-2)]">
+                          <span className="truncate">
+                            {item.mode === 'demo' ? '示例' : item.mode === 'local' ? '本地' : '实时'} · {relativeTime(item.createdAt)}
+                          </span>
+                          <span className="shrink-0 whitespace-nowrap">
+                            {item.claims.length} 条
+                            {item.safety.blockedClaims > 0 && <span className="ml-1.5 text-[var(--seal)]">拦截 {item.safety.blockedClaims}</span>}
+                          </span>
                         </p>
                       </button>
                       <button
@@ -252,16 +252,11 @@ export function AppShell() {
           )}
         </div>
 
-        <div className="shrink-0 border-t border-[var(--line)] px-2 py-3">
+        <div className="shrink-0 border-t border-[var(--line)] px-3 py-3">
           <div className="flex items-center gap-2 text-[12px] text-[var(--muted)]">
             <span className="status-dot text-[var(--verified)]" />
-            <span className="rail-hide">{user ? `已登录 · ${user.username}` : '游客 · 可离线演示'}</span>
-          </div>
-          <div className="rail-hide mt-2 flex items-center justify-between">
-            <span className="mono text-[11px] tracking-wider text-[var(--muted-2)]">v0.9.0</span>
-            <button type="button" onClick={() => navigate('/about')} className="text-[var(--muted)] transition-colors hover:text-[var(--ink)]" aria-label="关于">
-              <CircleHelp className="h-3.5 w-3.5" />
-            </button>
+            <span className="rail-hide flex-1 truncate">{user ? `已登录 · ${user.username}` : '游客 · 可离线演示'}</span>
+            <span className="rail-hide mono text-[11px] tracking-wider text-[var(--muted-2)]">v0.9.0</span>
           </div>
         </div>
       </aside>
@@ -269,23 +264,19 @@ export function AppShell() {
       <div className="min-w-0">
         <header className="topbar">
           <div className="flex min-w-0 items-center gap-3">
-            {sidebarCollapsed && <span className="hidden lg:inline-flex"><Logo compact /></span>}
-            <button
-              type="button"
-              className="btn btn-icon btn-quiet hidden lg:inline-flex"
-              onClick={() => setSidebarCollapsed((value) => !value)}
-              aria-label={sidebarCollapsed ? '展开侧栏' : '收起侧栏'}
-              title={sidebarCollapsed ? '展开侧栏（Ctrl + B）' : '收起侧栏（Ctrl + B）'}
-            >
-              {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-            </button>
-            <button type="button" className="btn btn-icon btn-quiet lg:hidden" onClick={() => setMenuOpen(true)} aria-label="打开菜单">
+            <button type="button" className="btn btn-icon btn-quiet only-mobile" onClick={() => setMenuOpen(true)} aria-label="打开菜单">
               <Menu className="h-4 w-4" />
             </button>
-            <div className="hidden items-center gap-2 text-[13px] text-[var(--muted)] sm:flex">
-              <span>工作区</span>
-              <ChevronRight className="h-3 w-3" />
-              <span className="font-semibold text-[var(--ink)]">{title}</span>
+            <div className="hidden min-w-0 items-center gap-2 text-[13px] text-[var(--muted)] sm:flex">
+              <span className="shrink-0">工作区</span>
+              <ChevronRight className="h-3 w-3 shrink-0" />
+              <span className={cn('shrink-0', !showAnalysisTitle && 'font-semibold text-[var(--ink)]')}>{title}</span>
+              {showAnalysisTitle && currentAnalysis && (
+                <>
+                  <ChevronRight className="h-3 w-3 shrink-0" />
+                  <span className="truncate font-semibold text-[var(--ink)]">{currentAnalysis.title}</span>
+                </>
+              )}
             </div>
             <span className="mono rounded border border-[var(--line)] px-1.5 py-0.5 text-[12px] text-[var(--muted)] sm:hidden">
               {title}

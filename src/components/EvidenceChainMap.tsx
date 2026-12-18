@@ -26,7 +26,8 @@ export function EvidenceChainMap({ analysis, onSelectClaim }: EvidenceChainMapPr
 
   const verified = claims.filter((claim) => claim.status === 'verified').length;
   const partial = claims.filter((claim) => claim.status === 'partial').length;
-  const blocked = claims.filter((claim) => claim.status === 'unsupported' || claim.status === 'conflict').length;
+  /** 没过发布闸门、因此没进摘要的主张数；与看板"拦截 N"用同一个口径 */
+  const blocked = Math.max(analysis.safety.blockedClaims, claims.length - verified);
 
   const rows = Math.max(1, Math.ceil(shown.length / COLUMNS));
   const clusterHeight = rows * DOT_GAP_Y;

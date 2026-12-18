@@ -44,18 +44,18 @@ export function UploadPanel({ onSubmit, loading = false }: UploadPanelProps) {
   const canSubmit = text.trim().length >= 8 && !loading;
 
   return (
-    <section className="panel overflow-hidden">
+    <section className="panel-ledger overflow-hidden">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] px-4 py-3">
-        <div className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center border border-[var(--line)] text-[var(--accent)]">
-            <FileText className="h-3.5 w-3.5" />
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
+            <FileText className="h-4 w-4" />
           </span>
           <div>
             <h2 className="font-serif text-[15px] font-bold">放入你的材料</h2>
-            <p className="text-[10px] text-[var(--muted)]">会议纪要 / 经营复盘 / CSV 数据 · 至少 8 个字符</p>
+            <p className="text-[12px] text-[var(--muted)]">会议纪要 / 经营复盘 / CSV 数据 · 至少 8 个字符</p>
           </div>
         </div>
-        <span className="chip mono">TXT · MD · CSV</span>
+        <span className="folio">№ 01 · TXT / MD / CSV</span>
       </header>
 
       <div className="space-y-4 p-4">
@@ -94,7 +94,7 @@ export function UploadPanel({ onSubmit, loading = false }: UploadPanelProps) {
             const file = event.dataTransfer.files?.[0];
             if (file) void loadFile(file);
           }}
-          className={`relative border border-dashed p-4 transition-colors ${
+          className={`relative rounded-2xl border border-dashed px-4 py-3 transition-colors ${
             dragging ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--line-strong)] bg-[var(--bg-elevated)]'
           }`}
         >
@@ -110,10 +110,12 @@ export function UploadPanel({ onSubmit, loading = false }: UploadPanelProps) {
           />
           <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3">
-              <UploadCloud className="h-5 w-5 text-[var(--accent)]" />
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--accent)] shadow-[var(--shadow)]">
+                <UploadCloud className="h-4 w-4" />
+              </span>
               <div>
-                <p className="text-[11px] font-semibold">拖入文件，或从本地选择</p>
-                <p className="mt-0.5 text-[9px] text-[var(--muted)]">最大 2MB；文件内容只在本次分析中使用</p>
+                <p className="text-[13px] font-semibold text-[var(--ink)]">拖入文件，或从本地选择</p>
+                <p className="mt-0.5 text-[12px] text-[var(--muted)]">最大 2MB；文件内容只在本次分析中使用</p>
               </div>
             </div>
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => inputRef.current?.click()}>
@@ -125,10 +127,10 @@ export function UploadPanel({ onSubmit, loading = false }: UploadPanelProps) {
         <div>
           <div className="mb-1.5 flex items-center justify-between">
             <label className="field-label mb-0" htmlFor="source-text">或直接粘贴</label>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
               <button
                 type="button"
-                className="text-[10px] text-[var(--accent)] hover:underline"
+                className="text-[12px] text-[var(--accent)] hover:underline"
                 onClick={() => {
                   setText(SAMPLE);
                   setTitle('某消费品牌 Q3 经营复盘');
@@ -139,7 +141,7 @@ export function UploadPanel({ onSubmit, loading = false }: UploadPanelProps) {
                 填入示例片段
               </button>
               {text && (
-                <button type="button" className="text-[10px] text-[var(--muted)] hover:text-[var(--ink)]" onClick={() => setText('')}>
+                <button type="button" className="text-[12px] text-[var(--muted)] hover:text-[var(--ink)]" onClick={() => setText('')}>
                   <X className="mr-0.5 inline h-3 w-3" /> 清空
                 </button>
               )}
@@ -147,23 +149,23 @@ export function UploadPanel({ onSubmit, loading = false }: UploadPanelProps) {
           </div>
           <textarea
             id="source-text"
-            className="textarea min-h-[220px] font-mono text-[11px]"
+            className="textarea min-h-[180px] font-mono text-[13px]"
             value={text}
             onChange={(event) => setText(event.target.value)}
             placeholder="粘贴会议纪要、经营复盘或渠道数据&#10;&#10;最好写清楚：指标名、数值、时间范围、目标值"
           />
-          <div className="mt-1.5 flex items-center justify-between text-[9px] text-[var(--muted-2)]">
+          <div className="mt-1.5 flex items-center justify-between text-[12px] text-[var(--muted-2)]">
             <span className="inline-flex items-center gap-1">
               <LockKeyhole className="h-3 w-3" /> 不会把材料写入公开仓库；本地历史可一键清除
             </span>
-            <span className="mono">{text.length.toLocaleString('zh-CN')} chars</span>
+            <span className="mono">{text.length.toLocaleString('zh-CN')} 字</span>
           </div>
         </div>
 
-        {error && <p className="border border-[var(--danger)] bg-[var(--danger-soft)] px-3 py-2 text-[10px] text-[var(--danger)]">{error}</p>}
+        {error && <p className="rounded-lg border border-[var(--danger)] bg-[var(--danger-soft)] px-3 py-2 text-[13px] text-[var(--danger)]">{error}</p>}
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-3">
-          <p className="max-w-[420px] text-[9px] leading-5 text-[var(--muted)]">
+          <p className="max-w-[420px] text-[12px] leading-5 text-[var(--muted)]">
             没 Key 时用本地规则，只抽带数字的句子；有 Key 时模型负责抽取和综合，数字仍由本地校验器复核
           </p>
           <button

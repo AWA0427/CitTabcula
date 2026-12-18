@@ -1,7 +1,6 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
-import { getAiVariant } from './lib/aiVariant';
 import { Landing } from './pages/Landing';
 import { Workspace } from './pages/Workspace';
 import WorkspaceV2 from './pages/workspace/index';
@@ -46,18 +45,18 @@ function LazyFallback() {
   );
 }
 
+/**
+ * AI 变体徽标：只在 URL 显式带 ?ai=XXX 时出现，用于对比不同评审视角；
+ * 平时不常驻，避免在界面上留下与内容无关的角标。
+ */
 function AiVariantBadge() {
   const location = useLocation();
   const queryVariant = new URLSearchParams(location.search).get('ai');
-  const [variant, setVariant] = useState(() => {
-    return getAiVariant() || '';
-  });
+  const variant = queryVariant ? queryVariant.toUpperCase() : '';
 
   useEffect(() => {
     if (!queryVariant) return;
-    const value = queryVariant.toUpperCase();
-    setVariant(value);
-    try { sessionStorage.setItem('evidenceflow-ai-variant', value); } catch {}
+    try { sessionStorage.setItem('evidenceflow-ai-variant', queryVariant.toUpperCase()); } catch { /* ignore */ }
   }, [queryVariant]);
 
   useEffect(() => {
