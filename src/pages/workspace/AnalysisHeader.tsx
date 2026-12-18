@@ -22,7 +22,7 @@ export function AnalysisHeader({
   const tabs = [
     { id: 'dashboard' as const, label: '看板', count: null },
     { id: 'evidence' as const, label: '证据链', count: analysis.claims.length },
-    { id: 'critic' as const, label: '质疑室', count: analysis.safety.blockedClaims },
+    { id: 'critic' as const, label: '质疑室', count: Math.max(analysis.critics?.length ?? 0, analysis.safety.blockedClaims) },
     { id: 'source' as const, label: '原始材料', count: null },
   ];
 
