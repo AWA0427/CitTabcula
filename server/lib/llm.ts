@@ -220,6 +220,9 @@ export function extractJSON<T = unknown>(raw: string): T {
   }
 }
 
+/** 结构化输出自修复：最多重试 2 次（共 3 次请求），把解析错误回给模型让它只输出 JSON */
+const JSON_REPAIR_MAX_RETRIES = 2;
+
 export async function callChatJSON<T>(
   config: LLMConfig,
   params: {
@@ -229,17 +232,36 @@ export async function callChatJSON<T>(
     maxTokens?: number;
   },
 ): Promise<T> {
-  const choice = await requestCompletion(
-    config,
-    [
-      { role: 'system', content: params.system },
-      { role: 'user', content: params.user },
-    ],
-    { json: true, temperature: params.temperature, maxTokens: params.maxTokens },
+  let user = params.user;
+  let lastError: Error | null = null;
+
+  for (let attempt = 0; attempt <= JSON_REPAIR_MAX_RETRIES; attempt += 1) {
+    const choice = await requestCompletion(
+      config,
+      [
+        { role: 'system', content: params.system },
+        { role: 'user', content: user },
+      ],
+      { json: true, temperature: params.temperature, maxTokens: params.maxTokens },
+    );
+    const content = choice.message?.content ?? '';
+
+    try {
+      if (!content.trim()) throw new LLMError('模型返回空内容', 502, 'EMPTY_RESPONSE');
+      return extractJSON<T>(content);
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error('未知的 JSON 解析错误');
+      if (attempt >= JSON_REPAIR_MAX_RETRIES) break;
+      // 把错误回给模型，在原始 user 上累积提示，仍走 json:true 保留原有参数
+      user = `${user}\n\n你上次输出不是合法 JSON，错误：${lastError.message}\n请只输出 JSON。`;
+    }
+  }
+
+  throw new LLMError(
+    `模型输出无法解析为合法 JSON（已重试 ${JSON_REPAIR_MAX_RETRIES} 次）：${lastError?.message ?? '未知错误'}`,
+    502,
+    'INVALID_JSON',
   );
-  const content = choice.message?.content ?? '';
-  if (!content.trim()) throw new LLMError('模型返回空内容', 502, 'EMPTY_RESPONSE');
-  return extractJSON<T>(content);
 }
 
 export async function callChatText(
