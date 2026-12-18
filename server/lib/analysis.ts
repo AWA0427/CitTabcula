@@ -1692,9 +1692,42 @@ export function splitRowsForPrompt(source: SourceDoc): string {
 }
 
 export function summarizeSeries(rows: Array<Record<string, string | number | null>>): string {
-  const numericValues = rows
-    .flatMap((row) => Object.values(row))
-    .filter((value): value is number => typeof value === 'number');
-  if (numericValues.length === 0) return '无数值列';
-  return `${numericValues.length} 个数值，均值 ${formatNumber(average(numericValues) ?? 0, 1)}`;
+  // 按列收集 number 类型的值（跳过无数值的列）
+  const columns = new Map<string, number[]>();
+  for (const row of rows) {
+    for (const [name, value] of Object.entries(row)) {
+      if (typeof value !== 'number') continue;
+      let values = columns.get(name);
+      if (!values) {
+        values = [];
+        columns.set(name, values);
+      }
+      values.push(value);
+    }
+  }
+
+  const fmt = (value: number): string => value.toFixed(1);
+  const segments: string[] = [];
+  for (const [name, values] of columns) {
+    if (values.length === 0) continue;
+    const count = values.length;
+    const mean = values.reduce<number>((acc, value) => acc + value, 0) / count;
+    const sorted = [...values].sort((a, b) => a - b);
+    const median = count % 2 === 1
+      ? sorted[(count - 1) / 2]
+      : (sorted[count / 2 - 1] + sorted[count / 2]) / 2;
+    const min = sorted[0];
+    const max = sorted[count - 1];
+    // 总体标准差（除以 n）
+    const variance = values.reduce<number>((acc, value) => acc + (value - mean) ** 2, 0) / count;
+    const std = Math.sqrt(variance);
+    const outlierCount = std === 0
+      ? 0
+      : values.filter((value) => value < mean - 3 * std || value > mean + 3 * std).length;
+    segments.push(
+      `${name} n=${count} 均值=${fmt(mean)} 中位数=${fmt(median)} 最小=${fmt(min)} 最大=${fmt(max)} 标准差=${fmt(std)} 异常=${outlierCount}`,
+    );
+  }
+
+  return segments.length > 0 ? `列统计：${segments.join('；')}` : '无数值列';
 }
