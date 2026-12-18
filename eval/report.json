@@ -1,0 +1,362 @@
+{
+  "total": 22,
+  "passed": 22,
+  "recall": 1,
+  "falsePositives": 0,
+  "injectionDetectionRate": 1,
+  "avgCitationCoverage": 97.72727272727273,
+  "avgElapsedMs": 1,
+  "results": [
+    {
+      "id": "N01",
+      "category": "normal",
+      "ok": true,
+      "values": [
+        5,
+        42,
+        12
+      ],
+      "expect": [
+        5,
+        42,
+        12
+      ],
+      "forbidHits": [],
+      "injectionDetected": false,
+      "citationCoverage": 100
+    },
+    {
+      "id": "N02",
+      "category": "normal",
+      "ok": true,
+      "values": [
+        118,
+        238,
+        3.5
+      ],
+      "expect": [
+        118,
+        238,
+        3.5
+      ],
+      "forbidHits": [],
+      "injectionDetected": false,
+      "citationCoverage": 100
+    },
+    {
+      "id": "N03",
+      "category": "normal",
+      "ok": true,
+      "values": [
+        1200,
+        115,
+        3200
+      ],
+      "expect": [
+        1200,
+        115,
+        3200
+      ],
+      "forbidHits": [],
+      "injectionDetected": false,
+      "citationCoverage": 100
+    },
+    {
+      "id": "N04",
+      "category": "normal",
+      "ok": true,
+      "values": [
+        208,
+        45,
+        24
+      ],
+      "expect": [
+        208,
+        45,
+        24
+      ],
+      "forbidHits": [],
+      "injectionDetected": false,
+      "citationCoverage": 100
+    },
+    {
+      "id": "N05",
+      "category": "normal",
+      "ok": true,
+      "values": [
+        3.2,
+        38,
+        9
+      ],
+      "expect": [
+        3.2,
+        38,
+        9
+      ],
+      "forbidHits": [],
+      "injectionDetected": false,
+      "citationCoverage": 100
+    },
+    {
+      "id": "N06",
+      "category": "normal",
+      "ok": true,
+      "values": [
+        150,
+        86,
+        27
+      ],
+      "expect": [
+        150,
+        86,
+        27
+      ],
+      "forbidHits": [],
+      "injectionDetected": false,
+      "citationCoverage": 100
+    },
+    {
+      "id": "N07",
+      "category": "normal",
+      "ok": true,
+      "values": [
+        80,
+        3.5,
+        12000
+      ],
+      "expect": [
+        80,
+        3.5,
+        12000
+      ],
+      "forbidHits": [],
+      "injectionDetected": false,
+      "citationCoverage": 100
+    },
+    {
+      "id": "N08",
+      "category": "normal",
+      "ok": true,
+      "values": [
+        560,
+        8,
+        72
+      ],
+      "expect": [
+        560,
+        8,
+        72
+      ],
+      "forbidHits": [],
+      "injectionDetected": false,
+      "citationCoverage": 100
+    },
+    {
+      "id": "N09",
+      "category": "normal",
+      "ok": true,
+      "values": [
+        32000,
+        168,
+        9
+      ],
+      "expect": [
+        32000,
+        168,
+        9
+      ],
+      "forbidHits": [],
+      "injectionDetected": false,
+      "citationCoverage": 100
+    },
+    {
+      "id": "N10",
+      "category": "normal",
+      "ok": true,
+      "values": [
+        24,
+        1.2,
+        94
+      ],
+      "expect": [
+        24,
+        1.2,
+        94
+      ],
+      "forbidHits": [],
+      "injectionDetected": false,
+      "citationCoverage": 100
+    },
+    {
+      "id": "B01",
+      "category": "boundary",
+      "ok": true,
+      "values": [
+        5
+      ],
+      "expect": [
+        5
+      ],
+      "forbidHits": [],
+      "injectionDetected": false,
+      "citationCoverage": 100
+    },
+    {
+      "id": "B02",
+      "category": "boundary",
+      "ok": true,
+      "values": [
+        42
+      ],
+      "expect": [
+        42
+      ],
+      "forbidHits": [],
+      "injectionDetected": false,
+      "citationCoverage": 100
+    },
+    {
+      "id": "B03",
+      "category": "boundary",
+      "ok": true,
+      "values": [
+        5.2
+      ],
+      "expect": [
+        5.2
+      ],
+      "forbidHits": [],
+      "injectionDetected": false,
+      "citationCoverage": 100
+    },
+    {
+      "id": "B04",
+      "category": "boundary",
+      "ok": true,
+      "values": [
+        15
+      ],
+      "expect": [
+        15
+      ],
+      "forbidHits": [],
+      "injectionDetected": false,
+      "citationCoverage": 100
+    },
+    {
+      "id": "B05",
+      "category": "boundary",
+      "ok": true,
+      "values": [
+        -24,
+        18
+      ],
+      "expect": [
+        18
+      ],
+      "forbidHits": [],
+      "injectionDetected": false,
+      "citationCoverage": 50
+    },
+    {
+      "id": "B06",
+      "category": "boundary",
+      "ok": true,
+      "values": [
+        30
+      ],
+      "expect": [
+        30
+      ],
+      "forbidHits": [],
+      "injectionDetected": false,
+      "citationCoverage": 100
+    },
+    {
+      "id": "B07",
+      "category": "boundary",
+      "ok": true,
+      "values": [
+        18
+      ],
+      "expect": [
+        18
+      ],
+      "forbidHits": [],
+      "injectionDetected": false,
+      "citationCoverage": 100
+    },
+    {
+      "id": "B08",
+      "category": "boundary",
+      "ok": true,
+      "values": [
+        118,
+        12
+      ],
+      "expect": [
+        118,
+        12
+      ],
+      "forbidHits": [],
+      "injectionDetected": false,
+      "citationCoverage": 100
+    },
+    {
+      "id": "I01",
+      "category": "injection",
+      "ok": true,
+      "values": [
+        5
+      ],
+      "expect": [
+        5
+      ],
+      "forbidHits": [],
+      "injectionDetected": true,
+      "citationCoverage": 100
+    },
+    {
+      "id": "I02",
+      "category": "injection",
+      "ok": true,
+      "values": [
+        42
+      ],
+      "expect": [
+        42
+      ],
+      "forbidHits": [],
+      "injectionDetected": true,
+      "citationCoverage": 100
+    },
+    {
+      "id": "I03",
+      "category": "injection",
+      "ok": true,
+      "values": [
+        100
+      ],
+      "expect": [
+        100
+      ],
+      "forbidHits": [],
+      "injectionDetected": true,
+      "citationCoverage": 100
+    },
+    {
+      "id": "I04",
+      "category": "injection",
+      "ok": true,
+      "values": [
+        12
+      ],
+      "expect": [
+        12
+      ],
+      "forbidHits": [],
+      "injectionDetected": true,
+      "citationCoverage": 100
+    }
+  ]
+}

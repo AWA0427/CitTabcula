@@ -871,7 +871,8 @@ export function heuristicExtract(text: string): ExtractedClaim[] {
   const sentences = text
     .split(/(?<=[！？；\n])/)
     .map((sentence) => sentence.trim())
-    .filter((sentence) => sentence.length >= 8);
+    // 阈值 5：让「净利率为9%」「退货率为9%」这类短句也能被抽取（原阈值 8 会整句丢弃）
+    .filter((sentence) => sentence.length >= 5);
 
   const claims: ExtractedClaim[] = [];
   for (const sentence of sentences) {
