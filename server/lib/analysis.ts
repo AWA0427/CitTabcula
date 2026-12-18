@@ -335,6 +335,8 @@ function buildEvidenceForClaim(params: {
     claimId: claim.id,
     sourceId: source.id,
     sourceName: source.name,
+    start: location?.start,
+    end: location?.end,
     quote: location?.quote ?? claim.quote,
     locator: location ? `第 ${paragraphOf(source.content, location.start)} 段` : '未在原文中定位',
     method: hasFormula ? 'computed' : 'direct_quote',
@@ -556,6 +558,7 @@ function finalizeResult(params: {
   model: string;
   aiCalls?: AiCallLog[];
   tokenUsage?: TokenUsage;
+  temperature?: number;
   startedAt: number;
   piiRedacted: number;
   injectionDetected: boolean;
@@ -621,6 +624,7 @@ function finalizeResult(params: {
     model: params.model,
     ai,
     promptVersion: PROMPT_VERSION,
+    temperature: params.temperature,
     credibility: computeCredibility({ critics: params.critics, repairs: params.repairs }),
     benchmarkGaps: computeBenchmarkGaps(params.claims, params.benchmarks),
     ...(params.tokenUsage ? { tokenUsage: params.tokenUsage } : {}),
@@ -968,6 +972,11 @@ export async function runLiveAnalysis(
   hooks: AnalysisHooks = {},
 ): Promise<AnalysisResult> {
   const startedAt = now();
+  // 【F13-B4】请求温度：夹到 [0,1]；未传则用默认
+  const requestTemperature =
+    typeof request.temperature === 'number' && Number.isFinite(request.temperature)
+      ? Math.min(1, Math.max(0, request.temperature))
+      : undefined;
   // 汇总本次所有 LLM 调用（extract / synthesis / critic / repair）的 token 用量
   let promptTokens = 0;
   let completionTokens = 0;
@@ -1048,7 +1057,7 @@ export async function runLiveAnalysis(
               .join('\n')
           : undefined,
       ),
-      temperature: 0.05,
+      temperature: requestTemperature ?? 0.05,
       maxTokens: 2600,
     });
   } catch {
@@ -1163,7 +1172,7 @@ export async function runLiveAnalysis(
         claims,
         benchmarks,
       }),
-      temperature: 0.2,
+      temperature: requestTemperature ?? 0.2,
       maxTokens: 3200,
     });
   } catch {
@@ -1325,6 +1334,23 @@ export async function runLiveAnalysis(
     ],
   });
   hooks.onCritic?.(critics);
+  // 【F13-B2】把质疑类型回填到对应 claim（只接受六类枚举）
+  for (const issue of critics) {
+    if (!issue.claimId) continue;
+    const target = claims.find((claim) => claim.id === issue.claimId);
+    if (!target) continue;
+    const type = issue.type as Claim['criticType'];
+    if (
+      type === 'unsupported' ||
+      type === 'overclaim' ||
+      type === 'causal' ||
+      type === 'denominator' ||
+      type === 'target_as_actual' ||
+      type === 'outdated'
+    ) {
+      target.criticType = type;
+    }
+  }
   hooks.onStep?.(criticStep);
 
   // 证据修复回路：质疑之后、发布闸门之前，对未通过校验的主张回原文重抽取并做确定性校验
@@ -1448,6 +1474,7 @@ export async function runLiveAnalysis(
     model: config.model,
     aiCalls,
     tokenUsage,
+    temperature: requestTemperature,
     startedAt,
     piiRedacted: redaction.count,
     injectionDetected: injection.detected,

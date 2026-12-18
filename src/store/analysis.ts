@@ -79,6 +79,7 @@ export const useAnalysisStore = create<AnalysisState>()(
               ...input,
               baseUrl: settings.apiBase,
               model: settings.model || undefined,
+              temperature: settings.temperature,
             } as AnalyzeRequest,
             {
               onEvent: (event) => {

@@ -51,6 +51,8 @@ export interface Claim extends ClaimInput {
   confidence: number;
   evidenceIds: string[];
   criticNote?: string;
+  /** 【F13-B2】质疑官问题类型（六类枚举），用于质疑室按类型分组 */
+  criticType?: 'unsupported' | 'overclaim' | 'causal' | 'denominator' | 'target_as_actual' | 'outdated';
 }
 
 export interface EvidenceInput {
@@ -69,6 +71,9 @@ export interface EvidenceInput {
 export interface Evidence extends EvidenceInput {
   id: string;
   sourceName: string;
+  /** 【F13-B1】原文中的字符起止偏移（由 locateQuote 计算），前端高亮优先使用 */
+  start?: number;
+  end?: number;
 }
 
 export interface KPI {
@@ -272,6 +277,8 @@ export interface AnalysisResult {
   repairs?: RepairAttempt[];
   /** 生成本次分析所用的 prompt 版本号 */
   promptVersion?: string;
+  /** 【F13-B4】服务端接收并回显的采样温度（未传则缺省） */
+  temperature?: number;
   /** 可信度闸门结果：按质疑与修复失败情况扣分 */
   credibility?: CredibilityReport;
   /** 本次分析的大模型 token 用量与估算成本；无 usage 时不存在 */
@@ -329,6 +336,8 @@ export interface AnalyzeRequest {
   clientKey?: string;
   model?: string;
   baseUrl?: string;
+  /** 【F13-B4】采样温度，服务端夹到 [0,1] */
+  temperature?: number;
 }
 
 export interface ChatRequest {
