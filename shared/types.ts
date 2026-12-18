@@ -146,6 +146,14 @@ export interface RepairAttempt {
   durationMs: number;
 }
 
+/** 单次分析的大模型 token 用量与估算成本（仅 live 模式、拿到 usage 时写入） */
+export interface TokenUsage {
+  prompt: number;
+  completion: number;
+  total: number;
+  estimatedCostUSD: number;
+}
+
 export interface BenchmarkDoc {
   id: string;
   title: string;
@@ -242,6 +250,10 @@ export interface AnalysisResult {
   critics?: CriticIssue[];
   /** 证据修复回路的尝试记录；demo / local 模式为空数组 */
   repairs?: RepairAttempt[];
+  /** 生成本次分析所用的 prompt 版本号 */
+  promptVersion?: string;
+  /** 本次分析的大模型 token 用量与估算成本；无 usage 时不存在 */
+  tokenUsage?: TokenUsage;
   benchmarks: RetrievedBenchmark[];
   agentSteps: AgentStep[];
   safety: SafetyReport;

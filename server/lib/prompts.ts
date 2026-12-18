@@ -2,6 +2,9 @@ import type { Claim, RetrievedBenchmark } from '../../shared/types';
 import { benchmarkPromptBlock } from './llm';
 import { wrapUntrustedData } from './safety';
 
+/** Prompt 版本标识：随结果落库，便于追溯本次分析使用的提示词版本 */
+export const PROMPT_VERSION = 'cit-v3.1';
+
 /**
  * Prompt 集中管理
  *

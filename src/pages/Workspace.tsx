@@ -340,6 +340,11 @@ function AuditHero({ analysis, onEvidence }: { analysis: AnalysisResult; onEvide
         <div>
           <p className="text-[10px] font-semibold tracking-[0.08em] text-[var(--accent)]">审计结论</p>
           <p className="mt-2 max-w-3xl text-[13px] leading-7 text-[var(--ink-soft)]">{analysis.summary}</p>
+          {analysis.tokenUsage && analysis.tokenUsage.total > 0 && (
+            <p className="mono mt-2 text-[9px] text-[var(--muted-2)]">
+              本次分析消耗 {analysis.tokenUsage.total.toLocaleString('zh-CN')} tokens，约 {analysis.tokenUsage.estimatedCostUSD.toFixed(6)} USD（估算）
+            </p>
+          )}
           {blocked && (
             <button type="button" className="mt-3 flex max-w-2xl items-start gap-2 rounded-lg border border-[#d8b06a] bg-[#fff8e8] px-3 py-2 text-left" onClick={() => onEvidence(blocked.id)}>
               <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9a5a16]" />

@@ -16,6 +16,7 @@ import type {
   RepairAttempt,
   RetrievedBenchmark,
   SourceDoc,
+  TokenUsage,
   ToolCall,
 } from '../../shared/types';
 import { buildDemoRun, getDemoCase } from './demo';
@@ -23,6 +24,7 @@ import { callChatJSON, type LLMConfig } from './llm';
 import {
   CRITIC_SYSTEM,
   EXTRACTION_SYSTEM,
+  PROMPT_VERSION,
   SYNTHESIS_SYSTEM,
   criticUserPrompt,
   extractionUserPrompt,
@@ -551,6 +553,7 @@ function finalizeResult(params: {
   mode: 'live' | 'demo' | 'local';
   model: string;
   aiCalls?: AiCallLog[];
+  tokenUsage?: TokenUsage;
   startedAt: number;
   piiRedacted: number;
   injectionDetected: boolean;
@@ -613,6 +616,8 @@ function finalizeResult(params: {
     mode: params.mode,
     model: params.model,
     ai,
+    promptVersion: PROMPT_VERSION,
+    ...(params.tokenUsage ? { tokenUsage: params.tokenUsage } : {}),
     elapsedMs: Math.round(now() - params.startedAt),
   };
 }
@@ -957,6 +962,16 @@ export async function runLiveAnalysis(
   hooks: AnalysisHooks = {},
 ): Promise<AnalysisResult> {
   const startedAt = now();
+  // 汇总本次所有 LLM 调用（extract / synthesis / critic / repair）的 token 用量
+  let promptTokens = 0;
+  let completionTokens = 0;
+  const trackedConfig: LLMConfig = {
+    ...config,
+    onUsage: (usage) => {
+      promptTokens += usage.prompt;
+      completionTokens += usage.completion;
+    },
+  };
   const sourceName = request.sourceName?.trim() || '未命名材料.txt';
   const kind: SourceDoc['kind'] = request.kind ?? (looksLikeCsv(request.text) ? 'csv' : 'transcript');
   const redaction = redactPII(request.text);
@@ -1012,7 +1027,7 @@ export async function runLiveAnalysis(
   let extractionFailed = false;
   let extraction: ExtractionResponse;
   try {
-    extraction = await callChatJSON<ExtractionResponse>(config, {
+    extraction = await callChatJSON<ExtractionResponse>(trackedConfig, {
       system: EXTRACTION_SYSTEM,
       user: extractionUserPrompt(wrapUntrustedData(safeText), kind, parsedCsv ? `列：${parsedCsv.headers.join(' / ')}` : undefined),
       temperature: 0.05,
@@ -1123,7 +1138,7 @@ export async function runLiveAnalysis(
     actions?: ActionItem[];
   } = {};
   try {
-    synthesis = await callChatJSON(config, {
+    synthesis = await callChatJSON(trackedConfig, {
       system: SYNTHESIS_SYSTEM,
       user: synthesisUserPrompt({
         title: request.title || extraction.title || sourceName,
@@ -1208,7 +1223,7 @@ export async function runLiveAnalysis(
   let critics: CriticIssue[] = [];
   let criticFromLLM = false;
   try {
-    const criticPayload = await callChatJSON<unknown>(config, {
+    const criticPayload = await callChatJSON<unknown>(trackedConfig, {
       system: CRITIC_SYSTEM,
       user: criticUserPrompt(summary, effectiveInsights),
     });
@@ -1264,7 +1279,7 @@ export async function runLiveAnalysis(
       claims,
       critics,
       source,
-      config,
+      config: trackedConfig,
       onAttempt: (attempt) => {
         hooks.onRepair?.(attempt);
       },
@@ -1343,6 +1358,18 @@ export async function runLiveAnalysis(
   });
   hooks.onStep?.(guardStep);
 
+  // 汇总 token 成本：输入 $0.27/百万 tokens、输出 $1.10/百万 tokens；无 usage 则不写
+  const totalTokens = promptTokens + completionTokens;
+  const tokenUsage: TokenUsage | undefined =
+    totalTokens > 0
+      ? {
+          prompt: promptTokens,
+          completion: completionTokens,
+          total: totalTokens,
+          estimatedCostUSD: (promptTokens / 1_000_000) * 0.27 + (completionTokens / 1_000_000) * 1.1,
+        }
+      : undefined;
+
   // 如果模型摘要引用了未通过校验的数字，finalizeResult 会触发安全闸门并替换摘要
   return finalizeResult({
     title: request.title || extraction.title || sourceName,
@@ -1363,6 +1390,7 @@ export async function runLiveAnalysis(
     mode: 'live',
     model: config.model,
     aiCalls,
+    tokenUsage,
     startedAt,
     piiRedacted: redaction.count,
     injectionDetected: injection.detected,

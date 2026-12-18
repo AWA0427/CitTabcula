@@ -10,11 +10,23 @@ import type { AnalysisResult, ChatRequest, RetrievedBenchmark } from '../../shar
  * - 返回的是「候选内容」，数值仍要经过 verify 层
  */
 
+export interface LLMUsage {
+  prompt: number;
+  completion: number;
+  total: number;
+}
+
 export interface LLMConfig {
   apiKey: string;
   baseUrl: string;
   model: string;
   source: 'server' | 'client';
+  /** 可选：每次请求成功拿到 usage 后回调，供调用方汇总 token 成本；不影响既有调用方 */
+  onUsage?: (usage: LLMUsage) => void;
+}
+
+function toTokenCount(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0;
 }
 
 export class LLMError extends Error {
@@ -164,12 +176,23 @@ async function requestCompletion(
       );
     }
 
-    const json = (await response.json()) as { choices?: ChatCompletionChoice[]; error?: { message?: string } };
+    const json = (await response.json()) as {
+      choices?: ChatCompletionChoice[];
+      error?: { message?: string };
+      usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
+    };
     if (json.error?.message) {
       throw new LLMError(json.error.message, 502, 'UPSTREAM_ERROR');
     }
     const choice = json.choices?.[0];
     if (!choice) throw new LLMError('模型没有返回任何候选结果', 502, 'EMPTY_RESPONSE');
+
+    // 暴露 token 用量：仅在响应带 usage 且调用方注册了回调时上报，失败/无 usage 不触发
+    if (json.usage && config.onUsage) {
+      const prompt = toTokenCount(json.usage.prompt_tokens);
+      const completion = toTokenCount(json.usage.completion_tokens);
+      config.onUsage({ prompt, completion, total: toTokenCount(json.usage.total_tokens) || prompt + completion });
+    }
     return choice;
   } finally {
     clearTimeout(timer);
