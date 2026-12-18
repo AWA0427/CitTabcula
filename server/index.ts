@@ -2,7 +2,7 @@ import dotenv from 'dotenv';
 import express, { type Request, type Response } from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { AnalyzeRequest, ChatRequest, StreamEvent } from '../shared/types';
+import type { AnalysisResult, AnalyzeRequest, ChatRequest, StreamEvent } from '../shared/types';
 import { runDemoAnalysis, runLiveAnalysis, runLocalAnalysis } from './lib/analysis';
 import { chunkAnswer, localAnswer } from './lib/chat';
 import {
@@ -67,6 +67,20 @@ function rateLimit(req: Request, res: Response, next: () => void): void {
     return;
   }
   next();
+}
+
+// 服务端权威分析结果缓存：/api/chat 优先据此取回，避免信任客户端回传的整份 analysis
+const ANALYSIS_STORE_LIMIT = 30;
+const analysisStore = new Map<string, AnalysisResult>();
+function rememberAnalysis(result: AnalysisResult): void {
+  // Map 按插入顺序迭代；覆盖已存在的 key 时先删再插，保证最新结果排在最后
+  if (analysisStore.has(result.id)) analysisStore.delete(result.id);
+  analysisStore.set(result.id, result);
+  while (analysisStore.size > ANALYSIS_STORE_LIMIT) {
+    const oldest = analysisStore.keys().next().value;
+    if (oldest === undefined) break;
+    analysisStore.delete(oldest);
+  }
 }
 
 function sendEvent(res: Response, event: StreamEvent): void {
@@ -301,6 +315,8 @@ app.post('/api/analyze', rateLimit, async (req: Request, res: Response) => {
     }
 
     if (closed) return;
+    // 缓存服务端权威结果（demo / live / local 及降级本地分支统一在此落库）
+    rememberAnalysis(result);
     sendEvent(res, { type: 'result', data: result });
     sendEvent(res, { type: 'done' });
     // 只在服务端日志记录耗时和模式，不打印用户材料与 Key
@@ -321,8 +337,16 @@ app.post('/api/analyze', rateLimit, async (req: Request, res: Response) => {
 
 app.post('/api/chat', rateLimit, async (req: Request, res: Response) => {
   const body = req.body as Partial<ChatRequest>;
-  if (!body.question || typeof body.question !== 'string' || !body.analysis || !Array.isArray(body.analysis.claims)) {
-    res.status(400).json({ error: '缺少问题或看板上下文' });
+  if (!body.question || typeof body.question !== 'string') {
+    res.status(400).json({ error: '缺少问题' });
+    return;
+  }
+
+  // 优先使用服务端权威结果；analysisId 不在缓存时回退到客户端回传的 analysis（刷新/重启后的历史会话）
+  const stored = typeof body.analysisId === 'string' ? analysisStore.get(body.analysisId) : undefined;
+  const analysis = stored ?? body.analysis;
+  if (!analysis || !Array.isArray(analysis.claims)) {
+    res.status(400).json({ error: '缺少看板上下文' });
     return;
   }
 
@@ -336,7 +360,6 @@ app.post('/api/chat', rateLimit, async (req: Request, res: Response) => {
     }
   });
 
-  const analysis = body.analysis;
   const question = buildChatQuestion(body as ChatRequest);
   const config = resolveLLMConfig({
     clientKey: typeof body.clientKey === 'string' ? body.clientKey : undefined,
