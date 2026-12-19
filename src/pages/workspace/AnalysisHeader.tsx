@@ -3,6 +3,7 @@ import { Check, Download, Printer, Share2, ShieldCheck, Timer } from 'lucide-rea
 import type { AnalysisResult } from '@shared/types';
 import { analysisToMarkdown, downloadMarkdown } from '../../lib/api';
 import { exportAnalysisExcel } from '../../lib/exportExcel';
+import { showToast } from '../../lib/toast';
 import { cn, formatDate, formatDuration } from '../../lib/format';
 
 export type WorkspaceTab = 'dashboard' | 'evidence' | 'critic' | 'source';
@@ -46,7 +47,6 @@ export function AnalysisHeader({
   ];
   const [approval, setApproval] = useState<{ name: string; at: string } | null>(() => readExportApproval(analysis.id));
   const [linkCopied, setLinkCopied] = useState(false);
-  const [excelNote, setExcelNote] = useState('');
 
   useEffect(() => {
     setApproval(readExportApproval(analysis.id));
@@ -125,6 +125,7 @@ export function AnalysisHeader({
             onClick={() =>
               approveAndExport(() => {
                 downloadMarkdown(`${analysis.title}.md`, analysisToMarkdown(analysis));
+                showToast(`已导出 Markdown：${analysis.title}.md`);
               })
             }
           >
@@ -136,8 +137,8 @@ export function AnalysisHeader({
             onClick={() =>
               approveAndExport(() => {
                 void exportAnalysisExcel(analysis)
-                  .then((path) => setExcelNote(`已保存：${path}`))
-                  .catch((error: unknown) => setExcelNote(error instanceof Error ? error.message : '导出失败'));
+                  .then((path) => showToast(`已导出 Excel：${path}`))
+                  .catch((error: unknown) => showToast(error instanceof Error ? error.message : '导出失败', 'error'));
               })
             }
           >
@@ -146,7 +147,6 @@ export function AnalysisHeader({
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => window.print()}>
             <Printer className="h-3 w-3" /> 打印 / PDF
           </button>
-          {excelNote ? <span className="max-w-[320px] truncate text-[11px] text-[var(--muted)]" title={excelNote}>{excelNote}</span> : null}
         </div>
       </div>
 

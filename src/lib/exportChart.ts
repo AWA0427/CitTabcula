@@ -1,7 +1,33 @@
 import type { ChartSpec } from '@shared/types';
 import { sanitizeExportName, saveExportToDisk } from './saveExport';
 
-const PALETTE = ['#2f5d3a', '#1f7a6b', '#3a5a8c', '#b98900', '#8a8f86'];
+const PALETTE_VARS = ['var(--accent)', 'var(--verified)', 'var(--info)', 'var(--warning)', 'var(--muted-2)'];
+const PALETTE_FALLBACK = ['#2e6b34', '#00696d', '#3b5ba9', '#8a5100', '#6f7a70'];
+
+let colorProbe: HTMLSpanElement | null = null;
+
+/** 把 CSS 变量（如 var(--accent)）解析成 canvas 可用的实际颜色；无法解析时用兜底色 */
+function resolveColor(input: string | undefined, fallback: string): string {
+  if (!input) return fallback;
+  if (!input.includes('var(')) return input;
+  try {
+    if (!colorProbe || !colorProbe.isConnected) {
+      colorProbe = document.createElement('span');
+      colorProbe.style.display = 'none';
+      document.body.appendChild(colorProbe);
+    }
+    colorProbe.style.color = input;
+    const value = getComputedStyle(colorProbe).color;
+    if (value && value !== 'rgba(0, 0, 0, 0)') return value;
+  } catch {
+    // 解析失败时用兜底色
+  }
+  return fallback;
+}
+
+function paletteColor(index: number): string {
+  return resolveColor(PALETTE_VARS[index % PALETTE_VARS.length], PALETTE_FALLBACK[index % PALETTE_FALLBACK.length]);
+}
 const C = { paper: '#faf8f3', card: '#ffffff', ink: '#1d2a1f', muted: '#6a7268', line: '#dedacd' };
 const SANS = '"Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif';
 const SERIF = 'Georgia, "Noto Serif SC", "Songti SC", serif';
@@ -45,7 +71,7 @@ function drawLegend(ctx: CanvasRenderingContext2D, chart: ChartSpec, y: number, 
   let x = 64;
   ctx.font = `400 13px ${SANS}`;
   chart.series.forEach((series, index) => {
-    ctx.fillStyle = series.color ?? PALETTE[index % PALETTE.length];
+    ctx.fillStyle = resolveColor(series.color, paletteColor(index));
     ctx.fillRect(x, y - 6, 18, 12);
     ctx.fillStyle = C.muted;
     ctx.fillText(clip(series.name, 16), x + 26, y);
@@ -102,7 +128,7 @@ function drawBars(ctx: CanvasRenderingContext2D, chart: ChartSpec, W: number): v
       if (!Number.isFinite(value)) return;
       const h = Math.max(0, (value / max) * plotH);
       const x = left + step * ci + (step - groupWidth) / 2 + si * barWidth;
-      ctx.fillStyle = series.color ?? PALETTE[si % PALETTE.length];
+      ctx.fillStyle = resolveColor(series.color, paletteColor(si));
       ctx.fillRect(x, bottom - h, Math.max(4, barWidth - 3), h);
     });
   });
@@ -119,8 +145,8 @@ function drawLines(ctx: CanvasRenderingContext2D, chart: ChartSpec, W: number): 
   const step = (right - left) / count;
   const plotH = bottom - top;
   chart.series.forEach((series, si) => {
-    ctx.strokeStyle = series.color ?? PALETTE[si % PALETTE.length];
-    ctx.fillStyle = series.color ?? PALETTE[si % PALETTE.length];
+    ctx.strokeStyle = resolveColor(series.color, paletteColor(si));
+    ctx.fillStyle = resolveColor(series.color, paletteColor(si));
     ctx.lineWidth = 3;
     ctx.beginPath();
     let started = false;
@@ -157,7 +183,7 @@ function drawPie(ctx: CanvasRenderingContext2D, chart: ChartSpec, W: number, H: 
     ctx.moveTo(cx, cy);
     ctx.arc(cx, cy, radius, angle, angle + slice);
     ctx.closePath();
-    ctx.fillStyle = PALETTE[index % PALETTE.length];
+    ctx.fillStyle = paletteColor(index);
     ctx.fill();
     angle += slice;
   });
@@ -177,7 +203,7 @@ function drawPie(ctx: CanvasRenderingContext2D, chart: ChartSpec, W: number, H: 
   // 图例
   let y = 280;
   data.forEach((value, index) => {
-    ctx.fillStyle = PALETTE[index % PALETTE.length];
+    ctx.fillStyle = paletteColor(index);
     ctx.fillRect(600, y - 7, 16, 14);
     ctx.fillStyle = C.ink;
     ctx.font = `400 17px ${SANS}`;
@@ -200,7 +226,7 @@ function drawFunnel(ctx: CanvasRenderingContext2D, chart: ChartSpec, W: number):
   data.forEach((value, index) => {
     const y = top + index * rowH;
     const width = Math.max(8, (value / max) * maxWidth);
-    ctx.fillStyle = PALETTE[index % PALETTE.length];
+    ctx.fillStyle = paletteColor(index);
     ctx.fillRect(left, y, width, rowH - 14);
     ctx.fillStyle = C.ink;
     ctx.font = `600 15px ${SANS}`;

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Download, X } from 'lucide-react';
 import type { ChartSpec } from '@shared/types';
 import { ChartRenderer } from './ChartRenderer';
 import { exportChartCsv, exportChartPng } from '../lib/exportChart';
+import { showToast } from '../lib/toast';
 
 export function ChartZoomModal({
   chart,
@@ -25,11 +26,6 @@ export function ChartZoomModal({
       document.body.style.overflow = '';
     };
   }, [chart, onClose]);
-
-  const [note, setNote] = useState('');
-  useEffect(() => {
-    setNote('');
-  }, [chart?.id]);
 
   if (!chart) return null;
 
@@ -58,14 +54,13 @@ export function ChartZoomModal({
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] px-5 py-2.5 text-[10px] text-[var(--muted)]">
           <span>点击柱子查看对应证据 · 导出文件保存到 E:\\bei\\exports</span>
           <span className="flex flex-wrap items-center gap-2">
-            {note ? <span className="max-w-[360px] truncate text-[11px] text-[var(--muted)]" title={note}>{note}</span> : null}
             <button
               type="button"
               className="btn btn-ghost btn-sm"
               onClick={() => {
                 void exportChartPng(chart)
-                  .then((path) => setNote(`已保存：${path}`))
-                  .catch((error: unknown) => setNote(error instanceof Error ? error.message : '导出失败'));
+                  .then((path) => showToast(`已导出图表 PNG：${path}`))
+                  .catch((error: unknown) => showToast(error instanceof Error ? error.message : '导出失败', 'error'));
               }}
             >
               <Download className="h-3 w-3" /> 导出 PNG
@@ -75,8 +70,8 @@ export function ChartZoomModal({
               className="btn btn-ghost btn-sm"
               onClick={() => {
                 void exportChartCsv(chart)
-                  .then((path) => setNote(`已保存：${path}`))
-                  .catch((error: unknown) => setNote(error instanceof Error ? error.message : '导出失败'));
+                  .then((path) => showToast(`已导出图表数据 CSV：${path}`))
+                  .catch((error: unknown) => showToast(error instanceof Error ? error.message : '导出失败', 'error'));
               }}
             >
               <Download className="h-3 w-3" /> 导出数据 CSV
