@@ -1,6 +1,8 @@
 import { useId } from 'react';
+import { Download } from 'lucide-react';
 import type { AnalysisResult } from '@shared/types';
 import { cn, percent } from '../lib/format';
+import { exportEvidenceChainPng } from '../lib/exportPng';
 
 interface EvidenceChainMapProps {
   analysis: AnalysisResult;
@@ -45,9 +47,14 @@ export function EvidenceChainMap({ analysis, onSelectClaim }: EvidenceChainMapPr
           <span className="label">证据链总览</span>
           <span className="folio">№ {String(claims.length).padStart(2, '0')} 条主张</span>
         </div>
-        <p className="text-[12px] text-[var(--muted-2)]">
-          {verified} 条进入摘要，{blocked} 条被拦截{partial > 0 ? `，${partial} 条待核实` : ''} · 点任意圆点看原文
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-[12px] text-[var(--muted-2)]">
+            {verified} 条进入摘要，{blocked} 条被拦截{partial > 0 ? `，${partial} 条待核实` : ''} · 点任意圆点看原文
+          </p>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => exportEvidenceChainPng(analysis)}>
+            <Download className="h-3 w-3" /> 导出 PNG
+          </button>
+        </div>
       </div>
 
       <div className="overflow-x-auto px-2 py-3 scroll-thin">

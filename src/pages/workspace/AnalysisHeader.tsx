@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, Download, Printer, Share2, ShieldCheck, Timer } from 'lucide-react';
 import type { AnalysisResult } from '@shared/types';
 import { analysisToMarkdown, downloadMarkdown } from '../../lib/api';
+import { exportAnalysisExcel } from '../../lib/exportExcel';
 import { cn, formatDate, formatDuration } from '../../lib/format';
 
 export type WorkspaceTab = 'dashboard' | 'evidence' | 'critic' | 'source';
@@ -122,6 +123,9 @@ export function AnalysisHeader({
             }}
           >
             <Download className="h-3 w-3" /> 导出 Markdown
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => void exportAnalysisExcel(analysis)}>
+            <Download className="h-3 w-3" /> 导出 Excel
           </button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => window.print()}>
             <Printer className="h-3 w-3" /> 打印 / PDF

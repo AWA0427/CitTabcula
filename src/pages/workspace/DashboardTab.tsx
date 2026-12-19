@@ -229,7 +229,7 @@ export function DashboardTab({
       </div>
       <div className="space-y-4 border-t border-[var(--line)] pt-5">
         {analysis.safety.blockedClaims > 0 && <BlockedNotice analysis={analysis} onEvidence={onEvidence} />}
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
           <AuditHero analysis={analysis} onEvidence={onEvidence} />
           <ClaimTable
             analysis={analysis}
