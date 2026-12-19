@@ -14,7 +14,7 @@ export function About() {
         <div className="kicker">关于</div>
         <h1 className="display-md mt-3 font-serif">关于 CitTabcula</h1>
         <p className="mt-4 max-w-2xl text-[15px] leading-7 text-[var(--muted)]">
-          CitTabcula 是一个查经营数据的工具。你把会议纪要、复盘或 CSV 放进来，它先找出数字和原文，再算公式、查行业基准，最后告诉你哪些结论能用、哪些缺证据。
+          长文档里一旦混进 AI 写的内容，最麻烦的就是某些句子读起来很顺，查一圈却没出处。做 CitTabcula（证链表）就是想把这一步拎出来单独盯。把会议纪要、复盘或 CSV 丢进来，它把里面的话一条条拆开，每条后面挂上原文出处。
         </p>
       </header>
 

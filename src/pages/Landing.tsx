@@ -140,14 +140,14 @@ export function Landing() {
             <div className="fade-up">
               <div className="kicker">可审计的经营分析</div>
               <h1 className="display-xl mt-4">
-                把经营材料，
+                丢进来一段文字，
                 <br />
-                变成一份
+                一条条拆开，
                 <br />
-                <span className="text-[var(--accent)]">能查证据的报告</span>
+                <span className="text-[var(--accent)]">每条挂上原文出处</span>
               </h1>
               <p className="mt-5 max-w-lg text-[15px] leading-7 text-[var(--muted)]">
-                上传会议纪要、复盘或 CSV。CitTabcula 先找数字和原文，再算公式、查行业基准，最后告诉你哪些结论能用。
+                哪句找不到根据，流程里直接拦下来。会议纪要、复盘或 CSV，都能丢进来。
               </p>
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <button type="button" className="btn btn-primary btn-lg" onClick={() => navigate('/app')}>
@@ -161,7 +161,7 @@ export function Landing() {
               <div className="mt-8 max-w-xl">
                 <div className="flex items-center gap-2">
                   <span className="label">8 步流水线</span>
-                  <span className="text-[12px] text-[var(--muted-2)]">质疑不过，就不进摘要</span>
+                  <span className="text-[12px] text-[var(--muted-2)]">状态通过 SSE 实时往页面推</span>
                 </div>
                 <div className="mt-2 grid grid-cols-4 gap-1.5 sm:grid-cols-8" aria-hidden="true">
                   {PIPELINE.map((step, index) => {
