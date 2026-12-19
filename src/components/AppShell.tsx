@@ -251,9 +251,11 @@ export function AppShell() {
           )}
         </div>
 
-        <div className="shrink-0 border-t border-[var(--line)] px-3 py-3">
-          <div className="flex items-center gap-2 text-[12px] text-[var(--muted)]">
-            <span className="status-dot text-[var(--verified)]" />
+        <div className="shrink-0 border-t border-[var(--line)] px-4 py-3">
+          <div className="flex items-center gap-2.5 text-[12px] text-[var(--muted)]">
+            <span className="flex h-4 w-4 shrink-0 items-center justify-center" aria-hidden="true">
+              <span className="status-dot text-[var(--verified)]" />
+            </span>
             <span className="rail-hide flex-1 truncate">{user ? `已登录 · ${user.username}` : '游客 · 可离线演示'}</span>
             <span className="rail-hide mono text-[11px] tracking-wider text-[var(--muted-2)]">v0.9.0</span>
           </div>

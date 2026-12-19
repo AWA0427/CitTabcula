@@ -36,9 +36,6 @@ export function About() {
             </div>
           ))}
         </div>
-        <p className="redline-note mt-4 text-[13px] leading-6">
-          所以 CitTabcula 不直接让 AI 写报告，而是让它先交证据：原文、公式、状态。没有证据的结论，不进摘要。
-        </p>
       </section>
 
       <section className="panel mt-4 p-5 sm:p-6">

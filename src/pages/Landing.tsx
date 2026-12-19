@@ -10,7 +10,6 @@ import {
   X,
 } from 'lucide-react';
 import { Logo } from '../components/Logo';
-import { AuthCard } from '../components/AuthCard';
 import { useScrollReveal } from '../hooks/useScrollReveal';
 import { cn } from '../lib/format';
 
@@ -111,7 +110,7 @@ export function Landing() {
           <nav className="hidden items-center gap-1 rounded-full border border-[var(--line)] bg-[color-mix(in_srgb,var(--surface)_55%,transparent)] px-2 py-1 text-[12px] font-semibold text-[var(--muted)] md:flex">
             <button type="button" onClick={() => navigate('/app')} className="rounded-full px-3 py-1.5 hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">工作台</button>
             <button type="button" onClick={() => scrollTo('about')} className="rounded-full px-3 py-1.5 hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">技术说明</button>
-            <button type="button" onClick={() => scrollTo('login')} className="rounded-full px-3 py-1.5 hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">登录</button>
+            <button type="button" onClick={() => navigate('/login')} className="rounded-full px-3 py-1.5 hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">登录</button>
           </nav>
         </div>
       </header>
@@ -120,6 +119,7 @@ export function Landing() {
         <section ref={heroRef} className="relative flex min-h-[calc(100svh-72px)] items-center overflow-hidden py-10 lg:py-14">
           <span className="hero-mesh" />
           <span className="hero-dots" />
+          <span className="hero-spotlight" aria-hidden="true" />
           <div className="hero-fx deep" aria-hidden="true">
             <span className="hero-orb one" />
             <span className="hero-orb two" />
@@ -153,7 +153,7 @@ export function Landing() {
                 <button type="button" className="btn btn-primary btn-lg" onClick={() => navigate('/app')}>
                   进入工作台 <ArrowRight className="h-4 w-4" />
                 </button>
-                <button type="button" className="btn btn-ghost btn-lg" onClick={() => scrollTo('login')}>
+                <button type="button" className="btn btn-ghost btn-lg" onClick={() => navigate('/login')}>
                   登录
                 </button>
               </div>
@@ -209,10 +209,10 @@ export function Landing() {
           <div className="container-wide py-12">
             <div className="grid gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-end">
               <div>
-                <div className="kicker">关于</div>
+                <div className="kicker">技术说明</div>
                 <h2 className="display-md mt-3 font-serif">先看证据，再信结论</h2>
                 <p className="mt-3 max-w-md text-[15px] leading-7 text-[var(--muted)]">
-                  CitTabcula 不直接让 AI 写报告：它先找数字和原文，再算公式、查基准，最后把没证据的结论拦下来。
+                  材料进来后，系统先找数字和原文，再算公式、查基准；没有证据的结论不会进摘要。
                 </p>
               </div>
               <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--line)] sm:grid-cols-4">
@@ -230,21 +230,8 @@ export function Landing() {
                 ))}
               </dl>
             </div>
-          </div>
-        </section>
 
-        <section data-reveal className="container-wide py-12 lg:py-16">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <div className="kicker">三步</div>
-              <h2 className="display-md mt-3 font-serif">怎么用</h2>
-            </div>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('/about')}>
-              看完整说明 <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-
-          <ol className="mt-6 grid gap-4 md:grid-cols-3">
+            <ol className="mt-10 grid gap-4 md:grid-cols-3">
             {[
               { icon: FileUp, step: '01', title: '放材料', body: '粘贴文本，或上传 .txt / .md / .csv；也可以直接选一个示例' },
               { icon: ScanSearch, step: '02', title: '看结论', body: '看板给出 KPI、图表、问题和待办，每个数字都能点开' },
@@ -263,26 +250,26 @@ export function Landing() {
               );
             })}
           </ol>
+          </div>
         </section>
 
-        <section id="login" data-reveal className="relative border-t border-[var(--line)] py-12 lg:py-16">
-          <div className="container-wide grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
+        <section data-reveal className="border-t border-[var(--line)]">
+          <div className="container-wide flex flex-col items-start justify-between gap-6 py-12 md:flex-row md:items-center lg:py-14">
             <div>
-              <div className="kicker">账号</div>
-              <h2 className="display-md mt-3 font-serif">登录后，上传自己的材料</h2>
-              <p className="mt-3 max-w-lg text-[15px] leading-7 text-[var(--muted)]">
-                登录 / 注册就在这一页完成，不用跳来跳去；只想看三个示例，仍然不用登录。
+              <div className="kicker">开始</div>
+              <h2 className="display-md mt-3 font-serif">拿你自己的材料，试一次。</h2>
+              <p className="mt-3 max-w-xl text-[15px] leading-7 text-[var(--muted)]">
+                不用登录也能先看三个示例；登录后可以保存自己的分析历史。
               </p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                <button type="button" className="btn btn-primary" onClick={() => navigate('/app')}>
-                  先看示例 <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-                <button type="button" className="btn btn-ghost" onClick={() => navigate('/login')}>
-                  单独打开登录页
-                </button>
-              </div>
             </div>
-            <AuthCard className="mx-auto" />
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn btn-primary btn-lg" onClick={() => navigate('/app')}>
+                进入工作台 <ArrowRight className="h-4 w-4" />
+              </button>
+              <button type="button" className="btn btn-ghost btn-lg" onClick={() => navigate('/login')}>
+                登录
+              </button>
+            </div>
           </div>
         </section>
       </main>
@@ -298,7 +285,7 @@ export function Landing() {
           </div>
           <div className="flex gap-2 text-[13px] text-[var(--muted)]">
             <button type="button" onClick={() => scrollTo('about')} className="rounded-full px-3 py-1.5 hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">关于</button>
-            <button type="button" onClick={() => scrollTo('login')} className="rounded-full px-3 py-1.5 hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">登录</button>
+            <button type="button" onClick={() => navigate('/login')} className="rounded-full px-3 py-1.5 hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">登录</button>
           </div>
         </div>
       </footer>

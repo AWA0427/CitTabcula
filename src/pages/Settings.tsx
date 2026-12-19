@@ -21,6 +21,16 @@ import { useAnalysisStore } from '../store/analysis';
 import { useSettingsStore } from '../store/settings';
 import { cn } from '../lib/format';
 
+/** 国产 / 主流模型服务商预设：选中即填 Base URL 与模型名，仍可手动修改 */
+const PROVIDER_PRESETS = [
+  { id: 'deepseek', name: 'DeepSeek', base: 'https://api.deepseek.com', model: 'deepseek-chat', site: 'https://platform.deepseek.com' },
+  { id: 'minimax', name: 'MiniMax', base: 'https://api.minimaxi.com/v1', model: 'MiniMax-M2', site: 'https://platform.minimaxi.com' },
+  { id: 'zhipu', name: '智谱 GLM', base: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-plus', site: 'https://open.bigmodel.cn' },
+  { id: 'qwen', name: '通义千问', base: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-max', site: 'https://dashscope.console.aliyun.com' },
+  { id: 'kimi', name: 'Kimi（Moonshot）', base: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k', site: 'https://platform.moonshot.cn' },
+  { id: 'doubao', name: '豆包（火山方舟）', base: 'https://ark.cn-beijing.volces.com/api/v3', model: '', site: 'https://console.volcengine.com/ark' },
+] as const;
+
 type Section = 'appearance' | 'api' | 'data';
 
 export function Settings() {
@@ -183,6 +193,8 @@ function ApiSection({
       ? '当前会话 Key 已配置'
       : '未配置 Key';
 
+  const activePreset = PROVIDER_PRESETS.find((item) => item.base === settings.apiBase);
+
   return (
     <>
       <section className="panel overflow-hidden">
@@ -197,6 +209,38 @@ function ApiSection({
         </div>
 
         <div className="space-y-4 p-4">
+          <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3">
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="min-w-[200px] flex-1">
+                <label className="field-label" htmlFor="api-preset">服务商预设</label>
+                <select
+                  id="api-preset"
+                  className="input text-[13px]"
+                  value={activePreset?.id ?? ''}
+                  onChange={(event) => {
+                    const preset = PROVIDER_PRESETS.find((item) => item.id === event.target.value);
+                    if (preset) {
+                      settings.setApiBase(preset.base);
+                      settings.setModel(preset.model);
+                    }
+                  }}
+                >
+                  <option value="">自定义（手动填写下面的 Base URL / Model）</option>
+                  {PROVIDER_PRESETS.map((item) => (
+                    <option key={item.id} value={item.id}>{item.name}</option>
+                  ))}
+                </select>
+              </div>
+              {activePreset ? (
+                <a href={activePreset.site} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">
+                  去 {activePreset.name} 官网 <span aria-hidden="true">↗</span>
+                </a>
+              ) : null}
+            </div>
+            <p className="field-hint mt-1.5">
+              选中会自动填好 Base URL 与模型名，仍可手动改（模型名以各官网当前文档为准）；API Key 到对应官网申请。
+            </p>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="field-label" htmlFor="api-base">Base URL</label>
@@ -207,7 +251,7 @@ function ApiSection({
                 onChange={(event) => settings.setApiBase(event.target.value)}
                 placeholder="https://api.deepseek.com"
               />
-              <p className="field-hint mt-1">服务端只接受白名单地址，客户端传入的 baseUrl 会被忽略</p>
+              <p className="field-hint mt-1">服务端只接受白名单内的地址；不合法或不在白名单时会回退到服务端配置</p>
             </div>
             <div>
               <label className="field-label" htmlFor="api-model">Model</label>
@@ -402,37 +446,56 @@ function DataSection({ history, clearHistory }: { history: ReturnType<typeof use
           ))}
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => downloadJSON(`evidenceflow-history-${Date.now()}.json`, history)}
-            disabled={history.length === 0}
-          >
-            <Database className="h-3 w-3" /> 导出本地历史 JSON
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => {
-              clearClientKey();
-              setCleared(true);
-              setTimeout(() => setCleared(false), 1500);
-            }}
-          >
-            <KeyRound className="h-3 w-3" /> {cleared ? '已清除' : '清除临时 Key'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm text-[var(--danger)]"
-            onClick={() => {
-              if (window.confirm('确定清除全部本地分析历史？此操作不可撤销')) {
-                history.forEach((item) => clearHistory(item.id));
-              }
-            }}
-          >
-            <Trash2 className="h-3 w-3" /> 清除全部分析历史
-          </button>
+        <div className="mt-4 divide-y divide-[var(--line)] overflow-hidden rounded-xl border border-[var(--line)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--surface)] px-3 py-2.5">
+            <div>
+              <p className="text-[13px] font-semibold">导出分析历史</p>
+              <p className="mt-0.5 text-[12px] text-[var(--muted)]">把浏览器里保存的 {history.length} 条记录导出为 JSON 备份</p>
+            </div>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => downloadJSON(`evidenceflow-history-${Date.now()}.json`, history)}
+              disabled={history.length === 0}
+            >
+              <Database className="h-3 w-3" /> 导出 JSON
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--surface)] px-3 py-2.5">
+            <div>
+              <p className="text-[13px] font-semibold">清除临时 Key</p>
+              <p className="mt-0.5 text-[12px] text-[var(--muted)]">当前标签页 sessionStorage 里的 Key 立即失效，不影响服务端配置</p>
+            </div>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => {
+                clearClientKey();
+                setCleared(true);
+                setTimeout(() => setCleared(false), 1500);
+              }}
+            >
+              <KeyRound className="h-3 w-3" /> {cleared ? '已清除' : '清除 Key'}
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--surface)] px-3 py-2.5">
+            <div>
+              <p className="text-[13px] font-semibold">清除全部分析历史</p>
+              <p className="mt-0.5 text-[12px] text-[var(--muted)]">删除本地 {history.length} 条记录，不可恢复；已导出的文件不受影响</p>
+            </div>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm text-[var(--danger)]"
+              disabled={history.length === 0}
+              onClick={() => {
+                if (window.confirm(`确定清除全部 ${history.length} 条本地分析历史？此操作不可恢复`)) {
+                  history.forEach((item) => clearHistory(item.id));
+                }
+              }}
+            >
+              <Trash2 className="h-3 w-3" /> 清除全部
+            </button>
+          </div>
         </div>
       </section>
 

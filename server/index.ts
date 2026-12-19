@@ -224,6 +224,7 @@ app.post('/api/test-key', rateLimit('test-key', 10), async (req: Request, res: R
   const body = req.body as { clientKey?: string; baseUrl?: string; model?: string };
   const config = resolveLLMConfig({
     clientKey: typeof body.clientKey === 'string' ? body.clientKey : undefined,
+    baseUrl: typeof body.baseUrl === 'string' ? body.baseUrl : undefined,
     model: typeof body.model === 'string' ? body.model : undefined,
   });
   if (!config) {
@@ -333,6 +334,7 @@ app.post('/api/analyze', rateLimit('analyze', 8), async (req: Request, res: Resp
     } else {
       const config = resolveLLMConfig({
         clientKey: typeof body.clientKey === 'string' ? body.clientKey : undefined,
+        baseUrl: typeof body.baseUrl === 'string' ? body.baseUrl : undefined,
         model: typeof body.model === 'string' ? body.model : undefined,
       });
 
@@ -424,6 +426,7 @@ app.post('/api/chat', rateLimit('chat', 30), async (req: Request, res: Response)
   const question = buildChatQuestion(body as ChatRequest);
   const config = resolveLLMConfig({
     clientKey: typeof body.clientKey === 'string' ? body.clientKey : undefined,
+    baseUrl: typeof body.baseUrl === 'string' ? body.baseUrl : undefined,
     model: typeof body.model === 'string' ? body.model : undefined,
   });
 

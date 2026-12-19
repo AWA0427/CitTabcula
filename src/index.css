@@ -586,10 +586,7 @@ h3,
 }
 
 .kicker::before {
-  content: "";
-  width: 22px;
-  height: 1px;
-  background: var(--accent);
+  display: none;
 }
 
 /* ---------- 证据引用 ---------- */
@@ -1286,13 +1283,16 @@ h3,
     left: 0;
     top: 0;
     width: min(300px, 86vw);
+    z-index: 70;
     transform: translateX(-102%);
     transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
     box-shadow: var(--shadow-lg);
+    pointer-events: none;
   }
 
   .sidebar.open {
     transform: translateX(0);
+    pointer-events: auto;
   }
 }
 
@@ -1614,20 +1614,6 @@ html[data-ai="GROK"] .panel {
 /* ---- 红线与批注 ---- */
 .redline {
   position: relative;
-  padding-left: 14px;
-}
-
-.redline::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 2px;
-  bottom: 2px;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--seal);
-  transform-origin: top;
-  animation: redline-grow 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes redline-grow {
@@ -1636,7 +1622,6 @@ html[data-ai="GROK"] .panel {
 }
 
 .redline-note {
-  border-left: 2px solid var(--seal);
   background: var(--seal-soft);
   padding: 8px 12px;
   color: var(--seal-ink);
@@ -1897,6 +1882,19 @@ html[data-ai="GROK"] .panel {
 .hero-parallax {
   transform: translate3d(calc(var(--px, 0) * 7px), calc(var(--py, 0) * 7px), 0);
   transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 跟随指针的柔光：只在 Hero 区，用视差变量定位，不额外监听事件 */
+.hero-spotlight {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(
+    520px circle at calc(50% + var(--px, 0) * 22%) calc(46% + var(--py, 0) * 18%),
+    color-mix(in srgb, var(--accent) 10%, transparent),
+    transparent 62%
+  );
 }
 
 .hero-orb.one {

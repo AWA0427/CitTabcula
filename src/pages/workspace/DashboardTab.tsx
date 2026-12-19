@@ -338,42 +338,105 @@ function ClaimTable({
   // 【B23】趋势追踪：从本地历史里找上一条同指标记录
   const history = useAnalysisStore((state) => state.history);
   const prevAnalysis = findPreviousAnalysis(history, analysis);
+  const STORAGE_KEY = 'cittabcula-claim-collapsed';
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') as Record<string, boolean>;
+    } catch {
+      return {};
+    }
+  });
+  const persist = (next: Record<string, boolean>) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // localStorage 被禁用时只保留本次会话状态
+    }
+  };
+  const toggle = (id: string) => {
+    setCollapsed((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      persist(next);
+      return next;
+    });
+  };
+  const allCollapsed = analysis.claims.length > 0 && analysis.claims.every((claim) => collapsed[claim.id]);
+  const setAll = (value: boolean) => {
+    setCollapsed((prev) => {
+      const next: Record<string, boolean> = { ...prev };
+      analysis.claims.forEach((claim) => {
+        next[claim.id] = value;
+      });
+      persist(next);
+      return next;
+    });
+  };
   return (
     <section className="panel overflow-hidden">
-      <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] px-4 py-3">
         <div>
           <p className="label text-[var(--accent)]">证据链主张</p>
           <h3 className="mt-0.5 font-serif text-[18px] font-bold">每条结论都能点开</h3>
         </div>
-        <span className="mono text-[9px] text-[var(--muted)]">{analysis.claims.length} 条</span>
+        <span className="flex shrink-0 items-center gap-2">
+          <span className="mono text-[9px] text-[var(--muted)]">{analysis.claims.length} 条</span>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => setAll(!allCollapsed)}
+          >
+            {allCollapsed ? '全部展开' : '全部收起'}
+          </button>
+        </span>
       </div>
       <div>
-        {analysis.claims.slice(0, 7).map((claim) => {
+        {analysis.claims.map((claim) => {
           const trend = trendDelta(prevAnalysis, claim.metric, claim.value);
+          const open = !collapsed[claim.id];
+          const evidence = analysis.evidence.find((item) => item.claimId === claim.id);
           return (
-            <button
+            <div
               key={claim.id}
-              type="button"
-              onClick={() => onEvidence(claim.id)}
               onMouseEnter={() => onHoverClaim?.(claim.id)}
               onMouseLeave={() => onHoverClaim?.(null)}
               className={cn(
-                'flex w-full items-start justify-between gap-3 border-b border-[var(--line)] px-4 py-2.5 text-left transition-colors last:border-0 hover:bg-[var(--surface-2)]',
+                'border-b border-[var(--line)] last:border-0',
                 hoveredClaimId === claim.id && 'bg-[var(--accent-soft)] ring-2 ring-inset ring-[var(--accent-border)]',
               )}
             >
-              <span className="min-w-0 text-[11px] font-semibold">{claim.text}</span>
-              <span className="flex shrink-0 items-center gap-2">
-                <span className="text-right">
-                  <span className="mono block text-[10px] text-[var(--muted)]">{claim.displayValue}{claim.unit || ''}</span>
-                  {trend && <span className="mono block text-[8px] text-[var(--muted-2)]">较上次 {trend.label}</span>}
+              <div className="flex items-start justify-between gap-3 px-4 py-2.5">
+                <button
+                  type="button"
+                  onClick={() => toggle(claim.id)}
+                  aria-expanded={open}
+                  className="flex min-w-0 flex-1 items-start gap-2 text-left"
+                >
+                  <ChevronRight
+                    className={cn('mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--muted-2)] transition-transform', open && 'rotate-90')}
+                  />
+                  <span className="min-w-0 text-[11px] font-semibold">{claim.text}</span>
+                </button>
+                <span className="flex shrink-0 items-center gap-2">
+                  <span className="text-right">
+                    <span className="mono block text-[10px] text-[var(--muted)]">{claim.displayValue}{claim.unit || ''}</span>
+                    {trend && <span className="mono block text-[8px] text-[var(--muted-2)]">较上次 {trend.label}</span>}
+                  </span>
+                  <StatusBadge status={claim.status} />
                 </span>
-                <span className="mono text-[10px] text-[var(--accent)]" title="点击打开证据">
-                  〔{Math.max(1, analysis.evidence.findIndex((item) => item.claimId === claim.id) + 1)}〕
-                </span>
-                <StatusBadge status={claim.status} />
-              </span>
-            </button>
+              </div>
+              {open ? (
+                <div className="px-4 pb-3 pl-10 text-[12px] leading-6 text-[var(--muted)]">
+                  {evidence?.quote ? <p>“{evidence.quote}”</p> : <p>暂无原文引用</p>}
+                  <button
+                    type="button"
+                    onClick={() => onEvidence(claim.id)}
+                    className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent)] hover:underline"
+                  >
+                    查看完整证据 <ArrowRight className="h-3 w-3" />
+                  </button>
+                </div>
+              ) : null}
+            </div>
           );
         })}
       </div>
