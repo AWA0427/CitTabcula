@@ -90,9 +90,9 @@ function publicUser(record: UserRecord): AuthUser {
 }
 
 function seedReviewUser(users: UserRecord[]): void {
-  const username = process.env.REVIEW_USERNAME?.trim() || 'review@evidenceflow.local';
+  const username = process.env.REVIEW_USERNAME?.trim() || 'review@cittabcula.local';
   if (users.some((user) => user.username === username)) return;
-  const password = process.env.REVIEW_PASSWORD?.trim() || 'EvidenceFlow2026';
+  const password = process.env.REVIEW_PASSWORD?.trim() || 'CitTabcula2026';
   if (!password) return;
   const salt = crypto.randomBytes(16).toString('hex');
   users.push({
@@ -219,5 +219,5 @@ export function destroySession(req: Request): void {
 export function demoAccountHint(): { username: string; password: string } | null {
   if (process.env.REVIEW_PASSWORD?.trim()) return null;
   if (process.env.NODE_ENV === 'production' && process.env.DEMO_MODE === 'false') return null;
-  return { username: 'review@evidenceflow.local', password: 'EvidenceFlow2026' };
+  return { username: 'review@cittabcula.local', password: 'CitTabcula2026' };
 }

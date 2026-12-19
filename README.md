@@ -170,8 +170,8 @@ Windows 也可以直接双击根目录的 `一键启动.bat`，脚本会自动�
 | `DEEPSEEK_BASE_URL` | 否 | 默认 `https://api.deepseek.com`（白名单内的客户端 Base URL 也接受） |
 | `DEEPSEEK_MODEL` | 否 | 默认 `deepseek-chat` |
 | `AUTH_REQUIRED` | 否 | true = 自定义材料必须先登录；示例不需要 |
-| `REVIEW_USERNAME` | 否 | 默认 `review@evidenceflow.local` |
-| `REVIEW_PASSWORD` | 否 | 默认 `EvidenceFlow2026` |
+| `REVIEW_USERNAME` | 否 | 默认 `review@cittabcula.local` |
+| `REVIEW_PASSWORD` | 否 | 默认 `CitTabcula2026` |
 | `COOKIE_SECURE` | 否 | HTTPS 部署设 true |
 | `VISION_API_KEY` / `VISION_BASE_URL` / `VISION_MODEL` | 否 | 视觉模型（多模态暂未开放） |
 | `DATA_DIR` | 否 | 用户数据目录，默认 `./data` |
@@ -183,7 +183,7 @@ Windows 也可以直接双击根目录的 `一键启动.bat`，脚本会自动�
 
 - 登录页：`/login`，支持登录和注册
 - 在线演示默认 `AUTH_REQUIRED=false`，无需登录即可体验三个内置示例
-- 如需登录，默认评审账号：`review@evidenceflow.local` / `EvidenceFlow2026`
+ - 如需登录，默认评审账号：`review@cittabcula.local` / `CitTabcula2026`
 - 注册用户保存在 `data/users.json`，密码用 scrypt + 随机盐哈希，不存明文
 - 登录后签发 HttpOnly Session Cookie；会话存在服务端内存，重启服务后失效
 - 正式部署请改 `REVIEW_USERNAME` / `REVIEW_PASSWORD`，并持久化 `data/` 目录
