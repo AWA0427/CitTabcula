@@ -3,6 +3,7 @@ import { Check, Download, Printer, Share2, ShieldCheck, Timer } from 'lucide-rea
 import type { AnalysisResult } from '@shared/types';
 import { analysisToMarkdown, downloadMarkdown } from '../../lib/api';
 import { exportAnalysisExcel } from '../../lib/exportExcel';
+import { exportDashboardPng } from '../../lib/exportDashboard';
 import { showToast } from '../../lib/toast';
 import { cn, formatDate, formatDuration } from '../../lib/format';
 
@@ -143,6 +144,17 @@ export function AnalysisHeader({
             }
           >
             <Download className="h-3 w-3" /> 导出 Excel
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => {
+              void exportDashboardPng(analysis.title)
+                .then((path) => showToast(`已导出看板 PNG：${path}`))
+                .catch((error: unknown) => showToast(error instanceof Error ? error.message : '导出失败', 'error'));
+            }}
+          >
+            <Download className="h-3 w-3" /> 导出看板 PNG
           </button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => window.print()}>
             <Printer className="h-3 w-3" /> 打印 / PDF

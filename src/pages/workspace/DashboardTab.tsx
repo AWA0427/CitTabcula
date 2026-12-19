@@ -59,7 +59,7 @@ export function DashboardTab({
   };
 
   return (
-    <div className="fade-in space-y-4">
+    <div id="dashboard-export-root" className="fade-in space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {analysis.kpis.map((kpi, index) => (
           <KpiCard key={kpi.id} kpi={kpi} index={index} onEvidence={onEvidence} onMissingBaseline={onGoCritic} />
@@ -361,7 +361,8 @@ function ClaimTable({
     });
   };
   const [showAll, setShowAll] = useState(false);
-  const visibleClaims = showAll ? analysis.claims : analysis.claims.slice(0, 6);
+  const [limit, setLimit] = useState(50);
+  const visibleClaims = showAll ? analysis.claims.slice(0, limit) : analysis.claims.slice(0, 6);
   const allExpanded = analysis.claims.length > 0 && analysis.claims.every((claim) => expanded[claim.id]);
   const setAll = (value: boolean) => {
     setExpanded((prev) => {
@@ -442,13 +443,19 @@ function ClaimTable({
           );
         })}
         {analysis.claims.length > 6 ? (
-          <button
-            type="button"
-            onClick={() => setShowAll((value) => !value)}
-            className="btn btn-ghost btn-sm m-3"
-          >
-            {showAll ? '收起，只看前 6 条' : `展开全部 ${analysis.claims.length} 条`}
-          </button>
+          showAll && analysis.claims.length > limit ? (
+            <button type="button" onClick={() => setLimit((value) => value + 50)} className="btn btn-ghost btn-sm m-3">
+              再显示 50 条（剩余 {analysis.claims.length - limit}）
+            </button>
+          ) : showAll ? (
+            <button type="button" onClick={() => setShowAll(false)} className="btn btn-ghost btn-sm m-3">
+              收起，只看前 6 条
+            </button>
+          ) : (
+            <button type="button" onClick={() => setShowAll(true)} className="btn btn-ghost btn-sm m-3">
+              展开全部 {analysis.claims.length} 条
+            </button>
+          )
         ) : null}
       </div>
     </section>
