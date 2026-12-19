@@ -32,6 +32,7 @@ import {
 import { sleep } from './lib/text';
 import { appendAudit } from './lib/audit';
 import { rateLimit } from './lib/rateLimit';
+import { routeAnalysis } from './lib/router';
 import { handleMcpMessage } from './lib/mcp';
 import { registerSystemRoutes } from './routes/system';
 
@@ -373,6 +374,12 @@ app.post('/api/analyze', rateLimit('analyze', 8), async (req: Request, res: Resp
         baseUrl: typeof body.baseUrl === 'string' ? body.baseUrl : undefined,
         model: typeof body.model === 'string' ? body.model : undefined,
       });
+
+      const route = routeAnalysis({
+        textLength: typeof body.text === 'string' ? body.text.length : 0,
+        hasModelKey: Boolean(config),
+      });
+      sendEvent(res, { type: 'token', text: `分层路由：${route.reason}` });
 
       if (!config) {
         sendEvent(res, {

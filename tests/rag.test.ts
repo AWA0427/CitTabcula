@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { searchBenchmarks, tokenize, explainQuery } from '../server/lib/rag';
+import { searchBenchmarks, tokenize, explainQuery, rerankBenchmarks } from '../server/lib/rag';
 
 describe('BM25 检索', () => {
   it('中文分词产生字与二元组', () => {
@@ -27,5 +27,17 @@ describe('BM25 检索', () => {
 
   it('解释检索词', () => {
     expect(explainQuery('服饰退货率')).toContain('服饰');
+  });
+
+  it('第二阶段规则重排：与查询词更匹配的片段排前', () => {
+    const chunk = (docId: string, title: string, content: string) => ({
+      docId, title, source: 'unit-test', year: '2025', content, chunkIndex: 0,
+    });
+    const items = [
+      { chunk: chunk('a', '渠道投放 ROI 口径', '渠道投放的归因窗口通常为 30 天'), score: 1 },
+      { chunk: chunk('b', '服饰退货率', '服饰退货率 换季 库存 退货'), score: 1 },
+    ];
+    const ranked = rerankBenchmarks('服饰退货率 换季 库存', items);
+    expect(ranked[0].chunk.title).toBe('服饰退货率');
   });
 });

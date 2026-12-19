@@ -56,6 +56,42 @@ function idf(token: string): number {
   return Math.log(1 + (INDEX.length - df + 0.5) / (df + 0.5));
 }
 
+/**
+ * 第二阶段规则重排（无需外部 rerank 模型）：
+ * 0.62·BM25归一化 + 0.26·查询词覆盖率 + 0.08·连续 4 字短语命中 + 0.04·标题命中
+ */
+export function rerankBenchmarks(
+  query: string,
+  items: Array<{ chunk: BenchmarkChunk; score: number }>,
+): Array<{ chunk: BenchmarkChunk; score: number }> {
+  if (items.length === 0) return items;
+  const maxScore = Math.max(...items.map((item) => item.score));
+  const queryTokens = [...new Set(tokenize(query))].filter((token) => token.length >= 2);
+  const compact = query.replace(/\s+/g, '').toLowerCase();
+  return items
+    .map((item) => {
+      const haystack = `${item.chunk.title} ${item.chunk.content}`.toLowerCase();
+      const coverage = queryTokens.length
+        ? queryTokens.filter((token) => haystack.includes(token)).length / queryTokens.length
+        : 0;
+      let phrase = 0;
+      if (compact.length >= 4) {
+        let hits = 0;
+        let total = 0;
+        for (let i = 0; i + 4 <= compact.length; i += 2) {
+          total += 1;
+          if (haystack.includes(compact.slice(i, i + 4))) hits += 1;
+        }
+        phrase = total ? hits / total : 0;
+      }
+      const titleHit = queryTokens.some((token) => item.chunk.title.toLowerCase().includes(token)) ? 1 : 0;
+      const bm25 = maxScore > 0 ? item.score / maxScore : 0;
+      const final = bm25 * 0.62 + coverage * 0.26 + phrase * 0.08 + titleHit * 0.04;
+      return { chunk: item.chunk, score: item.score, final };
+    })
+    .sort((a, b) => b.final - a.final)
+    .map(({ chunk, score }) => ({ chunk, score }));
+}
 export function searchBenchmarks(query: string, limit = 3): RetrievedBenchmark[] {
   const queryTokens = tokenize(query);
   if (queryTokens.length === 0) return [];
@@ -78,10 +114,13 @@ export function searchBenchmarks(query: string, limit = 3): RetrievedBenchmark[]
     .filter((item) => item.score > 0)
     .sort((a, b) => b.score - a.score);
 
+  // 第二阶段重排：BM25 → 规则重排（保留 BM25 分数用于展示，按重排结果排序）
+  const reranked = rerankBenchmarks(query, scored);
+
   // 同一篇文档只保留得分最高的片段，避免引用重复；按文档去重后再取 topK
   const seen = new Set<string>();
   const results: RetrievedBenchmark[] = [];
-  for (const { chunk, score } of scored) {
+  for (const { chunk, score } of reranked) {
     if (seen.has(chunk.docId)) continue;
     seen.add(chunk.docId);
     results.push({
