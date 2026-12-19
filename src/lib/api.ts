@@ -197,6 +197,8 @@ export function analysisToMarkdown(analysis: AnalysisResult): string {
     '',
     `> ${analysis.subtitle} · ${analysis.mode === 'demo' ? '演示模式' : analysis.mode === 'local' ? '本地启发式' : '实时模式'} · ${analysis.model}`,
     '',
+    '> AI 生成 · 请核对原始证据（每条结论可在 CitTabcula 工作台点开原文）',
+    '',
     '## 高管摘要',
     '',
     analysis.summary,

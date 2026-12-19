@@ -16,6 +16,9 @@ import { SourceTab } from './SourceTab';
 import { LoadingView } from './LoadingView';
 import { VariantBanner } from './VariantBanner';
 import { DEMO_META } from './demoMeta';
+import { logPerf } from '../../lib/perf';
+
+const TAB_VALUES: WorkspaceTab[] = ['dashboard', 'evidence', 'critic', 'source'];
 
 /**
  * Workspace v2：由 workspace/ 下的拆分组件重新组装的整页入口
@@ -35,7 +38,10 @@ export function WorkspaceV2() {
   const runText = useAnalysisStore((state) => state.runText);
   const loadShared = useAnalysisStore((state) => state.loadShared);
   const reset = useAnalysisStore((state) => state.reset);
-  const [tab, setTab] = useState<WorkspaceTab>('dashboard');
+  const [tab, setTab] = useState<WorkspaceTab>(() => {
+    const urlTab = searchParams.get('tab');
+    return urlTab && TAB_VALUES.includes(urlTab as WorkspaceTab) ? (urlTab as WorkspaceTab) : 'dashboard';
+  });
   const [claimId, setClaimId] = useState<string | null>(null);
   const [hoveredClaimId, setHoveredClaimId] = useState<string | null>(null);
   const [zoomChart, setZoomChart] = useState<ChartSpec | null>(null);
@@ -51,8 +57,22 @@ export function WorkspaceV2() {
   }, [reset, searchParams, setSearchParams]);
 
   useEffect(() => {
-    if (analysis) setTab('dashboard');
+    if (!analysis) return;
+    const urlTab = searchParams.get('tab');
+    if (urlTab && TAB_VALUES.includes(urlTab as WorkspaceTab)) setTab(urlTab as WorkspaceTab);
+    logPerf('analysis-loaded', undefined, `${analysis.mode}:${analysis.claims.length} claims`);
   }, [analysis?.id]);
+
+  // 【F12】页签与 URL 同步：?tab=evidence|critic|source，刷新或分享后直达
+  useEffect(() => {
+    const current = searchParams.get('tab') ?? 'dashboard';
+    if (current === tab) return;
+    const next = new URLSearchParams(searchParams);
+    if (tab === 'dashboard') next.delete('tab');
+    else next.set('tab', tab);
+    setSearchParams(next, { replace: true });
+    logPerf('tab-switch', undefined, tab);
+  }, [tab, searchParams, setSearchParams]);
 
   // 【B23】分享链接：URL 带 ?analysisId=xxx 时从服务端缓存加载该结果
   useEffect(() => {

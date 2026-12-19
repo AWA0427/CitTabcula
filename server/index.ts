@@ -2,6 +2,7 @@ import dotenv from 'dotenv';
 import express, { type Request, type Response } from 'express';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { AnalysisResult, AnalyzeRequest, ChatRequest, StreamEvent } from '../shared/types';
 import { runDemoAnalysis, runLiveAnalysis, runLocalAnalysis } from './lib/analysis';
@@ -46,13 +47,48 @@ const isProduction = process.env.NODE_ENV === 'production';
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '24mb' }));
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(self)');
   next();
+});
+
+// ---------- 导出文件落盘：默认写到仓库同级的 exports 目录（E:\bei\exports），避免污染系统下载目录 ----------
+const EXPORT_DIR = process.env.EXPORT_DIR?.trim() || path.resolve(ROOT, '..', 'exports');
+
+app.post('/api/export/file', rateLimit('export', 30), (req: Request, res: Response) => {
+  try {
+    const body = req.body as { filename?: string; dataBase64?: string };
+    const base64 = typeof body.dataBase64 === 'string' ? body.dataBase64 : '';
+    if (!base64) {
+      res.status(400).json({ ok: false, error: '缺少文件内容' });
+      return;
+    }
+    const buffer = Buffer.from(base64, 'base64');
+    if (buffer.length > 20 * 1024 * 1024) {
+      res.status(413).json({ ok: false, error: '文件超过 20MB' });
+      return;
+    }
+    const rawName = typeof body.filename === 'string' ? body.filename : 'export.bin';
+    const safeName = rawName.replace(/[\\/:*?"<>|]+/g, '_').replace(/^\.+/, '').slice(0, 90) || 'export.bin';
+    if (!/^[\w\u4e00-\u9fa5.\- ()]+$/.test(safeName)) {
+      res.status(400).json({ ok: false, error: '文件名含非法字符' });
+      return;
+    }
+    fs.mkdirSync(EXPORT_DIR, { recursive: true });
+    const target = path.resolve(EXPORT_DIR, safeName);
+    if (path.dirname(target) !== path.resolve(EXPORT_DIR)) {
+      res.status(400).json({ ok: false, error: '非法路径' });
+      return;
+    }
+    fs.writeFileSync(target, buffer);
+    res.json({ ok: true, path: target, filename: safeName, bytes: buffer.length });
+  } catch (error) {
+    res.status(500).json({ ok: false, error: error instanceof Error ? error.message : '写入失败' });
+  }
 });
 
 // 限流实现已抽到 ./lib/rateLimit（与 routes/ 共用同一份分桶表）

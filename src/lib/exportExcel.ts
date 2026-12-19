@@ -1,4 +1,5 @@
 import type { AnalysisResult } from '@shared/types';
+import { saveExportToDisk } from './saveExport';
 
 const CLAIM_STATUS: Record<string, string> = {
   verified: '已核验',
@@ -14,7 +15,7 @@ function sanitizeFileName(name: string): string {
 }
 
 /** 把一次分析导出为 Excel（xlsx）工作簿：摘要 / 证据链主张 / 证据明细 / KPI / 质疑官 */
-export async function exportAnalysisExcel(analysis: AnalysisResult): Promise<void> {
+export async function exportAnalysisExcel(analysis: AnalysisResult): Promise<string> {
   // 动态加载：xlsx 体积较大，只在真正导出时下载，避免拖慢首屏
   const XLSX = await import('xlsx');
   const wb = XLSX.utils.book_new();
@@ -106,5 +107,7 @@ export async function exportAnalysisExcel(analysis: AnalysisResult): Promise<voi
     );
   }
 
-  XLSX.writeFile(wb, `${sanitizeFileName(analysis.title)}.xlsx`);
+  const data = XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+  const blob = new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  return saveExportToDisk(`${sanitizeFileName(analysis.title)}.xlsx`, blob);
 }

@@ -1,4 +1,5 @@
 import type { AnalysisResult } from '@shared/types';
+import { sanitizeExportName, saveExportToDisk } from './saveExport';
 
 /** 导出用固定审计色板：不依赖运行时主题，保证 PNG 在任何主题下都一致 */
 const C = {
@@ -30,7 +31,7 @@ function clip(text: string, max: number): string {
 }
 
 /** 把证据链总览导出成 PNG（Canvas 自绘，不依赖 html2canvas 与页面样式） */
-export function exportEvidenceChainPng(analysis: AnalysisResult): void {
+export async function exportEvidenceChainPng(analysis: AnalysisResult): Promise<string> {
   const W = 1400;
   const H = 760;
   const SCALE = 2;
@@ -38,7 +39,7 @@ export function exportEvidenceChainPng(analysis: AnalysisResult): void {
   canvas.width = W * SCALE;
   canvas.height = H * SCALE;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  if (!ctx) throw new Error('无法创建画布');
   ctx.scale(SCALE, SCALE);
   ctx.textBaseline = 'middle';
 
@@ -180,13 +181,7 @@ export function exportEvidenceChainPng(analysis: AnalysisResult): void {
   const stamp = new Date().toLocaleString('zh-CN', { hour12: false });
   ctx.fillText(`每条结论都能回到原文 · 导出 ${stamp} · CitTabcula 证链表`, 64, 712);
 
-  canvas.toBlob((blob) => {
-    if (!blob) return;
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${(analysis.title || '分析结果').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60)}-证据链.png`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
-  }, 'image/png');
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error('生成 PNG 失败');
+  return saveExportToDisk(`${sanitizeExportName(analysis.title)}-证据链.png`, blob);
 }

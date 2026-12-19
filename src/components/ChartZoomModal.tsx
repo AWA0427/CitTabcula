@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Download, X } from 'lucide-react';
 import type { ChartSpec } from '@shared/types';
 import { ChartRenderer } from './ChartRenderer';
+import { exportChartCsv, exportChartPng } from '../lib/exportChart';
 
 export function ChartZoomModal({
   chart,
@@ -24,6 +25,11 @@ export function ChartZoomModal({
       document.body.style.overflow = '';
     };
   }, [chart, onClose]);
+
+  const [note, setNote] = useState('');
+  useEffect(() => {
+    setNote('');
+  }, [chart?.id]);
 
   if (!chart) return null;
 
@@ -49,9 +55,34 @@ export function ChartZoomModal({
         <div className="max-h-[70vh] overflow-auto p-4">
           <ChartRenderer chart={chart} onEvidence={onEvidence} />
         </div>
-        <footer className="flex items-center justify-between border-t border-[var(--line)] px-5 py-2.5 text-[9px] text-[var(--muted)]">
-          <span>双击图表也可以再次打开；点击柱子查看对应证据</span>
-          <span className="mono">{chart.claimIds.length} claims</span>
+        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] px-5 py-2.5 text-[10px] text-[var(--muted)]">
+          <span>点击柱子查看对应证据 · 导出文件保存到 E:\\bei\\exports</span>
+          <span className="flex flex-wrap items-center gap-2">
+            {note ? <span className="max-w-[360px] truncate text-[11px] text-[var(--muted)]" title={note}>{note}</span> : null}
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => {
+                void exportChartPng(chart)
+                  .then((path) => setNote(`已保存：${path}`))
+                  .catch((error: unknown) => setNote(error instanceof Error ? error.message : '导出失败'));
+              }}
+            >
+              <Download className="h-3 w-3" /> 导出 PNG
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => {
+                void exportChartCsv(chart)
+                  .then((path) => setNote(`已保存：${path}`))
+                  .catch((error: unknown) => setNote(error instanceof Error ? error.message : '导出失败'));
+              }}
+            >
+              <Download className="h-3 w-3" /> 导出数据 CSV
+            </button>
+            <span className="mono">{chart.claimIds.length} claims</span>
+          </span>
         </footer>
       </div>
     </>

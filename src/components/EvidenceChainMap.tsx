@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Download } from 'lucide-react';
 import type { AnalysisResult } from '@shared/types';
 import { cn, percent } from '../lib/format';
@@ -22,6 +22,7 @@ const MAX_DOTS = 36;
  */
 export function EvidenceChainMap({ analysis, onSelectClaim }: EvidenceChainMapProps) {
   const patternId = useId().replace(/:/g, '');
+  const [exportNote, setExportNote] = useState('');
   const claims = analysis.claims;
   const shown = claims.slice(0, MAX_DOTS);
   const overflow = claims.length - shown.length;
@@ -51,11 +52,24 @@ export function EvidenceChainMap({ analysis, onSelectClaim }: EvidenceChainMapPr
           <p className="text-[12px] text-[var(--muted-2)]">
             {verified} 条进入摘要，{blocked} 条被拦截{partial > 0 ? `，${partial} 条待核实` : ''} · 点任意圆点看原文
           </p>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => exportEvidenceChainPng(analysis)}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => {
+              void exportEvidenceChainPng(analysis)
+                .then((path) => setExportNote(`已保存：${path}`))
+                .catch((error: unknown) => setExportNote(error instanceof Error ? error.message : '导出失败'));
+            }}
+          >
             <Download className="h-3 w-3" /> 导出 PNG
           </button>
         </div>
       </div>
+      {exportNote ? (
+        <p className="border-b border-[var(--line)] bg-[var(--surface-2)] px-4 py-1.5 text-[11px] text-[var(--muted)]">
+          {exportNote}
+        </p>
+      ) : null}
 
       <div className="overflow-x-auto px-2 py-3 scroll-thin">
         <svg
