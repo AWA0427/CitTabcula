@@ -72,7 +72,7 @@ export function EvidenceTab({
                 type="button"
                 onClick={() => setFilter(value as 'all' | ClaimStatus)}
                 className={cn(
-                  'border px-2.5 py-1 text-[10px] font-semibold transition-colors',
+                  'rounded-full border px-3 py-1 text-[12px] font-semibold transition-colors',
                   filter === value
                     ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--surface)]'
                     : 'border-[var(--line)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]',

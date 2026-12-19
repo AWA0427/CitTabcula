@@ -18,6 +18,7 @@ import type { ApiConfigResponse } from '@shared/types';
 import { AppearancePanel } from '../components/AppearancePanel';
 import { clearClientKey, downloadJSON, fetchConfig, getClientKey, setClientKey } from '../lib/api';
 import { useAnalysisStore } from '../store/analysis';
+import { showToast } from '../lib/toast';
 import { useSettingsStore } from '../store/settings';
 import { cn } from '../lib/format';
 
@@ -59,34 +60,40 @@ export function Settings() {
   ];
 
   return (
-    <div className="container-wide py-8">
-      <div className="mb-6">
-        <div className="kicker">设置</div>
-        <h1 className="display-md mt-3 font-serif">设置</h1>
-        <p className="mt-2 max-w-2xl text-[13px] leading-6 text-[var(--muted)]">
-          这里改的主题、底色、字号和模型设置会保存到当前浏览器；临时 Key 只在当前标签页有效。
-        </p>
-      </div>
+    <div className="settings-shell py-8">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--line)] pb-5">
+        <div>
+          <div className="kicker">设置</div>
+          <h1 className="display-md mt-3 font-serif">设置</h1>
+          <p className="mt-2 max-w-2xl text-[13px] leading-6 text-[var(--muted)]">
+            这里改的主题、底色、字号和模型设置会保存到当前浏览器；临时 Key 只在当前标签页有效。
+          </p>
+        </div>
+        <span className="flex items-center gap-2 pb-1 text-[12px] text-[var(--muted)]">
+          <span className="status-dot text-[var(--verified)]" />
+          改动即时生效，自动保存在本机
+        </span>
+      </header>
 
-      <div className="grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
-        <aside className="lg:sticky lg:top-[calc(var(--header)+20px)] lg:self-start">
-          <nav className="panel p-2">
+      <div className="grid gap-6 lg:grid-cols-[264px_minmax(0,1fr)] lg:items-start">
+        <aside className="lg:sticky lg:top-[calc(var(--header)+20px)]">
+          <nav className="panel p-2" aria-label="设置分区">
+            <p className="label px-3 pt-2 pb-1.5">设置分区</p>
             {sections.map((item) => {
               const Icon = item.icon;
+              const active = section === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setSection(item.id)}
-                  className={cn(
-                    'flex w-full items-start gap-2.5 rounded-xl border-l-2 border-transparent px-3 py-2.5 text-left transition-colors',
-                    section === item.id
-                      ? 'bg-[var(--accent-soft)] text-[var(--ink)]'
-                      : 'text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]',
-                  )}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn('settings-nav-item', active && 'is-active')}
                 >
-                  <Icon className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>
+                  <span className="settings-nav-icon">
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0">
                     <span className="block text-[13px] font-semibold">{item.label}</span>
                     <span className="mt-0.5 block text-[12px] text-[var(--muted-2)]">{item.note}</span>
                   </span>
@@ -94,7 +101,7 @@ export function Settings() {
               );
             })}
           </nav>
-          <div className="mt-3 rounded-xl border border-dashed border-[var(--line-strong)] p-3 text-[12px] leading-6 text-[var(--muted)]">
+          <div className="panel mt-3 p-3 text-[12px] leading-6 text-[var(--muted)]">
             <span className="font-semibold text-[var(--ink-soft)]">快捷键：</span>
             按 <kbd className="mono rounded border border-[var(--line)] px-1">Esc</kbd> 关闭抽屉，<kbd className="mono rounded border border-[var(--line)] px-1">Enter</kbd> 在追问框发送
           </div>
@@ -455,7 +462,11 @@ function DataSection({ history, clearHistory }: { history: ReturnType<typeof use
             <button
               type="button"
               className="btn btn-ghost btn-sm"
-              onClick={() => downloadJSON(`evidenceflow-history-${Date.now()}.json`, history)}
+              onClick={() => {
+                void downloadJSON(`evidenceflow-history-${Date.now()}.json`, history)
+                  .then((path) => showToast(`已导出历史 JSON：${path}`))
+                  .catch((error: unknown) => showToast(error instanceof Error ? error.message : '导出失败', 'error'));
+              }}
               disabled={history.length === 0}
             >
               <Database className="h-3 w-3" /> 导出 JSON

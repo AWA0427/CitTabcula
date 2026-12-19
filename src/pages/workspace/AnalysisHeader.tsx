@@ -101,10 +101,10 @@ export function AnalysisHeader({
             <span className="inline-flex items-center gap-1"><Timer className="h-3 w-3" /> {formatDuration(analysis.elapsedMs)}</span>
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-1 shadow-[var(--shadow)]">
           <button
             type="button"
-            className="btn btn-ghost btn-sm"
+            className="btn btn-quiet btn-sm"
             onClick={() => {
               const link = `${window.location.origin}/app?analysisId=${encodeURIComponent(analysis.id)}`;
               navigator.clipboard
@@ -120,13 +120,15 @@ export function AnalysisHeader({
           >
             {linkCopied ? <Check className="h-3 w-3" /> : <Share2 className="h-3 w-3" />} {linkCopied ? '已复制链接' : '复制分享链接'}
           </button>
+          <span className="h-4 w-px bg-[var(--line)]" aria-hidden="true" />
           <button
             type="button"
-            className="btn btn-ghost btn-sm"
+            className="btn btn-quiet btn-sm"
             onClick={() =>
               approveAndExport(() => {
-                downloadMarkdown(`${analysis.title}.md`, analysisToMarkdown(analysis));
-                showToast(`已导出 Markdown：${analysis.title}.md`);
+                void downloadMarkdown(`${analysis.title}.md`, analysisToMarkdown(analysis))
+                  .then((path) => showToast(`已导出 Markdown：${path}`))
+                  .catch((error: unknown) => showToast(error instanceof Error ? error.message : '导出失败', 'error'));
               })
             }
           >
@@ -134,7 +136,7 @@ export function AnalysisHeader({
           </button>
           <button
             type="button"
-            className="btn btn-ghost btn-sm"
+            className="btn btn-quiet btn-sm"
             onClick={() =>
               approveAndExport(() => {
                 void exportAnalysisExcel(analysis)
@@ -147,7 +149,7 @@ export function AnalysisHeader({
           </button>
           <button
             type="button"
-            className="btn btn-ghost btn-sm"
+            className="btn btn-quiet btn-sm"
             onClick={() => {
               void exportDashboardPng(analysis.title)
                 .then((path) => showToast(`已导出看板 PNG：${path}`))
@@ -156,7 +158,7 @@ export function AnalysisHeader({
           >
             <Download className="h-3 w-3" /> 导出看板 PNG
           </button>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => window.print()}>
+          <button type="button" className="btn btn-quiet btn-sm" onClick={() => window.print()}>
             <Printer className="h-3 w-3" /> 打印 / PDF
           </button>
         </div>

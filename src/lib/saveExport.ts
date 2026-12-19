@@ -1,5 +1,33 @@
-/** 把导出文件通过本地服务写入磁盘（默认 E:\bei\exports），避免浏览器下载目录污染 C 盘 */
+/** 用户可选保存位置的导出：优先弹浏览器“另存为”（File System Access API），否则回退本地默认目录 */
+type SavePickerWindow = Window & {
+  showSaveFilePicker?: (options?: { suggestedName?: string }) => Promise<{
+    name: string;
+    createWritable: () => Promise<{
+      write: (data: Blob) => Promise<void>;
+      close: () => Promise<void>;
+    }>;
+  }>;
+};
+
 export async function saveExportToDisk(filename: string, blob: Blob): Promise<string> {
+  // 1) Chromium / Edge：让用户在“另存为”对话框里自选位置
+  const pickerWindow = window as unknown as SavePickerWindow;
+  if (typeof pickerWindow.showSaveFilePicker === 'function') {
+    try {
+      const handle = await pickerWindow.showSaveFilePicker({ suggestedName: filename });
+      const writable = await handle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      return handle.name || filename;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        throw new Error('已取消导出');
+      }
+      // 选择器不可用（被策略禁用或权限被拒）时，回退到默认导出目录
+    }
+  }
+
+  // 2) 回退：写入默认导出目录 E:\bei\exports（本地服务）
   const dataBase64 = await blobToBase64(blob);
   const response = await fetch('/api/export/file', {
     method: 'POST',

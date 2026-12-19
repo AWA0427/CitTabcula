@@ -1,4 +1,5 @@
 import type { AnalysisResult, AnalyzeRequest, ApiConfigResponse, ChatRequest, StreamEvent } from '@shared/types';
+import { saveExportToDisk } from './saveExport';
 
 /**
  * 前端 API 客户端
@@ -171,24 +172,14 @@ export async function readTextFile(file: File): Promise<string> {
   return file.text();
 }
 
-export function downloadJSON(filename: string, data: unknown): void {
+export function downloadJSON(filename: string, data: unknown): Promise<string> {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(url);
+  return saveExportToDisk(filename, blob);
 }
 
-export function downloadMarkdown(filename: string, content: string): void {
+export function downloadMarkdown(filename: string, content: string): Promise<string> {
   const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(url);
+  return saveExportToDisk(filename, blob);
 }
 
 export function analysisToMarkdown(analysis: AnalysisResult): string {

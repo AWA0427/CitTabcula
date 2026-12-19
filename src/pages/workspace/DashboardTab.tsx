@@ -313,7 +313,12 @@ function AuditHero({ analysis, onEvidence }: { analysis: AnalysisResult; onEvide
         </div>
         <div className="grid grid-cols-2 gap-2">
           {stats.map((stat) => (
-            <button key={stat.label} type="button" className="rounded-xl border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2 text-left" onClick={() => analysis.claims[0] && onEvidence(analysis.claims[0].id)}>
+            <button
+              key={stat.label}
+              type="button"
+              className="rounded-xl border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2 text-left transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)]"
+              onClick={() => analysis.claims[0] && onEvidence(analysis.claims[0].id)}
+            >
               <span className="block text-[9px] text-[var(--muted)]">{stat.label}</span>
               <span className={cn('mono mt-1 block text-[22px] font-bold', stat.tone === 'warning' ? 'text-[var(--warning-ink-strong)]' : stat.tone === 'verified' ? 'text-[var(--verified)]' : 'text-[var(--ink)]')}>{stat.value}</span>
             </button>

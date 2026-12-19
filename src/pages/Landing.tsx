@@ -116,7 +116,7 @@ export function Landing() {
       </header>
 
       <main>
-        <section ref={heroRef} className="relative flex min-h-[calc(100svh-72px)] items-center overflow-hidden py-10 lg:py-14">
+        <section ref={heroRef} data-step={pipelineIndex} className="relative flex min-h-[calc(100svh-72px)] items-center overflow-hidden py-10 lg:py-14">
           <span className="hero-mesh" />
           <span className="hero-dots" />
           <span className="hero-spotlight" aria-hidden="true" />
@@ -137,19 +137,19 @@ export function Landing() {
               pointerEvents: heroProgress > 0.92 ? 'none' : 'auto',
             }}
           >
-            <div className="fade-up">
-              <div className="kicker">可审计的经营分析</div>
-              <h1 className="display-xl mt-4">
+            <div>
+              <div className="kicker hero-rise">可审计的经营分析</div>
+              <h1 className="display-xl mt-4 hero-rise" style={{ animationDelay: '80ms' }}>
                 丢进来一段文字，
                 <br />
                 一条条拆开，
                 <br />
                 <span className="text-[var(--accent)]">每条挂上原文出处</span>
               </h1>
-              <p className="mt-5 max-w-lg text-[15px] leading-7 text-[var(--muted)]">
+              <p className="mt-5 max-w-lg text-[15px] leading-7 text-[var(--muted)] hero-rise" style={{ animationDelay: '160ms' }}>
                 哪句找不到根据，流程里直接拦下来。会议纪要、复盘或 CSV，都能丢进来。
               </p>
-              <div className="mt-6 flex flex-wrap items-center gap-3">
+              <div className="mt-6 flex flex-wrap items-center gap-3 hero-rise" style={{ animationDelay: '240ms' }}>
                 <button type="button" className="btn btn-primary btn-lg" onClick={() => navigate('/app')}>
                   进入工作台 <ArrowRight className="h-4 w-4" />
                 </button>
@@ -158,7 +158,7 @@ export function Landing() {
                 </button>
               </div>
 
-              <div className="mt-8 max-w-xl">
+              <div className="mt-8 max-w-xl hero-rise" style={{ animationDelay: '320ms' }}>
                 <div className="flex items-center gap-2">
                   <span className="label">8 步流水线</span>
                   <span className="text-[12px] text-[var(--muted-2)]">状态通过 SSE 实时往页面推</span>
@@ -186,8 +186,8 @@ export function Landing() {
               </div>
             </div>
 
-            <div className="relative fade-up [animation-delay:120ms]">
-              <EvidencePreview />
+            <div className="relative hero-rise" style={{ animationDelay: '200ms' }}>
+              <EvidencePreview step={pipelineIndex} />
             </div>
           </div>
 
@@ -236,10 +236,15 @@ export function Landing() {
               { icon: FileUp, step: '01', title: '放材料', body: '粘贴文本，或上传 .txt / .md / .csv；也可以直接选一个示例' },
               { icon: ScanSearch, step: '02', title: '看结论', body: '看板给出 KPI、图表、问题和待办，每个数字都能点开' },
               { icon: MousePointerClick, step: '03', title: '点数字', body: '点开后看到原文、公式和状态；没证据的结论会被标出来' },
-            ].map((item) => {
+            ].map((item, index) => {
               const Icon = item.icon;
               return (
-                <li key={item.step} className="panel p-5">
+                <li
+                  key={item.step}
+                  data-reveal
+                  className="panel reveal-card p-5"
+                  style={{ transitionDelay: `${index * 90}ms` }}
+                >
                   <div className="flex items-center justify-between">
                     <span className="folio">№ {item.step}</span>
                     <Icon className="h-4 w-4 text-[var(--accent)]" />
@@ -293,7 +298,7 @@ export function Landing() {
   );
 }
 
-function EvidencePreview() {
+function EvidencePreview({ step }: { step: number }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -303,7 +308,11 @@ function EvidencePreview() {
 
       <div className="glass relative z-10 overflow-hidden p-4 shadow-[var(--shadow-lg)] sm:p-5">
         <span className="scan-line" />
-        <div className="flex items-center justify-between border-b border-[var(--line)] pb-3">
+        {/* 流水线每推进一步，光带扫过一次；key 变化即重新触发动画 */}
+        {/* 每两步才扫一次（约 1.8s），慢一点、柔一点，不抢内容 */}
+        <span key={Math.floor(step / 2)} className="lp-beam" aria-hidden="true" />
+        <span className="hero-glare" aria-hidden="true" />
+        <div className="lp-link lp-link-head flex items-center justify-between rounded-lg border border-transparent border-b-[var(--line)] pb-3">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-[var(--verified)]" />
             <span className="text-[11px] font-bold text-[var(--verified)]">已核对</span>
@@ -323,20 +332,20 @@ function EvidencePreview() {
           <span className="ml-1 text-[9px] font-semibold text-[var(--accent)] opacity-70">查看原文 ↗</span>
         </button>
 
-        <div className="mt-4 rounded-2xl bg-[var(--surface-2)] px-3 py-2.5">
+        <div className="lp-link lp-link-quote mt-4 rounded-2xl border border-transparent bg-[var(--surface-2)] px-3 py-2.5">
           <p className="text-[12px] leading-6 text-[var(--ink-soft)]">
             “Q3 全渠道 GMV 完成 <span className="highlight-quote anchor-pulse">1,840 万元</span>，季度目标 1,600 万元”
           </p>
           <p className="mono mt-2 text-[10px] text-[var(--muted-2)]">澄野生活_Q3经营复盘纪要.txt · 第 4 段</p>
         </div>
 
-        <div className="mt-3 flex items-center justify-between rounded-xl border border-[var(--line)] px-3 py-2">
+        <div className="lp-link lp-link-formula mt-3 flex items-center justify-between rounded-xl border border-[var(--line)] px-3 py-2">
           <span className="mono text-[11px] text-[var(--muted)]">1,840 ÷ 1,600</span>
           <span className="mono text-[12px] font-semibold text-[var(--verified)]">= 115.0%</span>
         </div>
       </div>
 
-      <div className="redline relative z-20 ml-auto mt-3 w-[92%] rounded-2xl border border-[var(--seal-border)] bg-[var(--seal-soft)] p-3.5 shadow-[var(--shadow)]">
+      <div className="redline lp-link lp-link-redline relative z-20 ml-auto mt-3 w-[92%] rounded-2xl border border-[var(--seal-border)] bg-[var(--seal-soft)] p-3.5 shadow-[var(--shadow)]">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-[var(--seal)]">
             <TriangleAlert className="h-3.5 w-3.5" />

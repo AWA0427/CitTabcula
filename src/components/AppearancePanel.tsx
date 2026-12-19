@@ -18,9 +18,9 @@ export function AppearancePanel() {
       settings.customSurface.toLowerCase() === preset.surface.toLowerCase(),
   );
 
-  const modeOptions: Array<{ value: ThemeMode; label: string; note: string; bg: string; ink: string; line: string }> = [
-    { value: 'light', label: '浅色', note: '暖纸底 · 墨绿主色', bg: '#f8f5ec', ink: '#1c2a22', line: '#e0d9c8' },
-    { value: 'dark', label: '深色', note: '夜间读稿', bg: '#12170f', ink: '#e8ece4', line: '#2a332a' },
+  const modeOptions: Array<{ value: ThemeMode; label: string; note: string; bg: string; surface: string; ink: string; line: string }> = [
+    { value: 'light', label: '浅色', note: '暖纸底 · 墨绿主色', bg: '#f8f5ec', surface: '#fffdf8', ink: '#1c2a22', line: '#e0d9c8' },
+    { value: 'dark', label: '深色', note: '夜间读稿', bg: '#12170f', surface: '#1b2218', ink: '#e8ece4', line: '#2a332a' },
   ];
 
   const changeMode = (mode: ThemeMode) => {
@@ -36,7 +36,7 @@ export function AppearancePanel() {
   };
 
   return (
-    <>
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_348px] xl:items-start">
       <section className="panel p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -79,17 +79,13 @@ export function AppearancePanel() {
                       key={option.value}
                       type="button"
                       onClick={() => changeMode(option.value)}
+                      aria-pressed={active}
                       className={cn(
-                        'flex items-center gap-3 rounded-xl border p-3 text-left transition-colors',
+                        'theme-card flex items-center gap-3 rounded-xl border p-3 text-left',
                         active ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--line)] hover:border-[var(--line-strong)]',
                       )}
                     >
-                      <span
-                        className="flex h-10 w-14 shrink-0 items-center justify-center rounded-lg border text-[13px] font-semibold"
-                        style={{ backgroundColor: option.bg, color: option.ink, borderColor: option.line }}
-                      >
-                        Aa
-                      </span>
+                      <ThemeSwatch bg={option.bg} surface={option.surface} ink={option.ink} line={option.line} />
                       <span className="min-w-0">
                         <span className="block text-[15px] font-bold text-[var(--ink)]">{option.label}</span>
                         <span className="mt-0.5 block text-[12px] text-[var(--muted)]">{option.note}</span>
@@ -115,17 +111,13 @@ export function AppearancePanel() {
                         settings.setCustomBg(preset.bg);
                         settings.setCustomSurface(preset.surface);
                       }}
+                      aria-pressed={active}
                       className={cn(
-                        'flex items-center gap-3 rounded-xl border p-3 text-left transition-colors',
+                        'theme-card flex items-center gap-3 rounded-xl border p-3 text-left',
                         active ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--line)] hover:border-[var(--line-strong)]',
                       )}
                     >
-                      <span
-                        className="flex h-10 w-14 shrink-0 items-center justify-center rounded-lg border text-[13px] font-semibold"
-                        style={{ backgroundColor: preset.bg, color: preset.ink, borderColor: preset.line }}
-                      >
-                        Aa
-                      </span>
+                      <ThemeSwatch bg={preset.bg} surface={preset.surface} ink={preset.ink} line={preset.line} />
                       <span className="min-w-0">
                         <span className="block truncate text-[13px] font-bold text-[var(--ink)]">{preset.label}</span>
                         <span className="mt-0.5 block truncate text-[12px] text-[var(--muted)]">{preset.description}</span>
@@ -138,23 +130,20 @@ export function AppearancePanel() {
                 <button
                   type="button"
                   onClick={() => settings.setMode('custom')}
+                  aria-pressed={settings.mode === 'custom'}
                   className={cn(
-                    'flex items-center gap-3 rounded-xl border border-dashed p-3 text-left transition-colors',
+                    'theme-card flex items-center gap-3 rounded-xl border border-dashed p-3 text-left',
                     settings.mode === 'custom'
                       ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
                       : 'border-[var(--line-strong)] hover:border-[var(--accent-border)]',
                   )}
                 >
-                  <span
-                    className="flex h-10 w-14 shrink-0 items-center justify-center rounded-lg border text-[13px] font-semibold"
-                    style={{
-                      backgroundColor: settings.customBg,
-                      color: isLightColor(settings.customBg) ? '#171d16' : '#f4efe4',
-                      borderColor: settings.customSurface,
-                    }}
-                  >
-                    Aa
-                  </span>
+                  <ThemeSwatch
+                    bg={settings.customBg}
+                    surface={settings.customSurface}
+                    ink={isLightColor(settings.customBg) ? '#171d16' : '#f4efe4'}
+                    line={settings.customSurface}
+                  />
                   <span className="min-w-0">
                     <span className="block text-[13px] font-bold text-[var(--ink)]">自定义底色</span>
                     <span className="mt-0.5 block truncate text-[12px] text-[var(--muted)]">自己调背景和卡面</span>
@@ -229,42 +218,53 @@ export function AppearancePanel() {
         )}
       </section>
 
-      <section className="panel overflow-hidden">
-        <div className="border-b border-[var(--line)] px-4 py-3">
-          <span className="label">实时预览</span>
-          <h3 className="mt-0.5 text-[15px] font-bold">即时预览</h3>
-        </div>
-        <div className="grid gap-3 p-4 sm:grid-cols-[1fr_200px]">
-          <div className="panel-2 p-3">
-            <div className="flex items-center justify-between">
-              <span className="chip chip-verified">已核验</span>
-              <span className="mono text-[12px] text-[var(--muted-2)]">c-gmv</span>
-            </div>
-            <p className="mt-3 text-[12px] text-[var(--muted)]">Q3 全渠道 GMV</p>
-            <p className="metric mt-1">1,840<span className="ml-1 text-[13px] font-normal text-[var(--muted)]">万元</span></p>
-            <p className="mt-2 border-l-2 border-[var(--accent)] pl-2 text-[13px] leading-6 text-[var(--muted)]">
-              “Q3 全渠道 GMV 完成 <span className="highlight-quote">1,840 万元</span>，季度目标 1,600 万元”
-            </p>
+      <aside className="xl:sticky xl:top-[calc(var(--header)+20px)]">
+        <section className="panel overflow-hidden">
+          <div className="border-b border-[var(--line)] px-4 py-3">
+            <span className="label">实时预览</span>
+            <h3 className="mt-0.5 text-[15px] font-bold">即时预览</h3>
           </div>
-          <div className="space-y-2">
-            <div className="rounded-xl border border-[var(--line)] p-2.5">
-              <p className="text-[12px] text-[var(--muted)]">主题</p>
-              <p className="mt-1 text-[13px] font-bold">
-                {settings.mode === 'custom' ? (isLightColor(settings.customBg) ? '自定义浅色' : '自定义深色') : settings.mode === 'dark' ? '深色' : '浅色'}
+          <div className="space-y-3 p-4">
+            <div className="panel-2 p-3">
+              <div className="flex items-center justify-between">
+                <span className="chip chip-verified">已核验</span>
+                <span className="mono text-[12px] text-[var(--muted-2)]">c-gmv</span>
+              </div>
+              <p className="mt-3 text-[12px] text-[var(--muted)]">Q3 全渠道 GMV</p>
+              <p className="metric mt-1">1,840<span className="ml-1 text-[13px] font-normal text-[var(--muted)]">万元</span></p>
+              <p className="mt-2 border-l-2 border-[var(--accent)] pl-2 text-[13px] leading-6 text-[var(--muted)]">
+                “Q3 全渠道 GMV 完成 <span className="highlight-quote">1,840 万元</span>，季度目标 1,600 万元”
               </p>
             </div>
-            <div className="rounded-xl border border-[var(--line)] p-2.5">
-              <p className="text-[12px] text-[var(--muted)]">强调色</p>
-              <div className="mt-1.5 h-2 w-full rounded-full" style={{ backgroundColor: settings.accent }} />
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-xl border border-[var(--line)] p-2.5">
+                <p className="text-[12px] text-[var(--muted)]">主题</p>
+                <p className="mt-1 text-[13px] font-bold">
+                  {settings.mode === 'custom' ? (isLightColor(settings.customBg) ? '自定义浅色' : '自定义深色') : settings.mode === 'dark' ? '深色' : '浅色'}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--line)] p-2.5">
+                <p className="text-[12px] text-[var(--muted)]">强调色</p>
+                <div className="mt-1.5 h-2 w-full rounded-full" style={{ backgroundColor: settings.accent }} />
+              </div>
             </div>
-            <div className="rounded-xl border border-[var(--line)] p-2.5">
-              <p className="text-[12px] text-[var(--muted)]">配置已自动保存</p>
-              <p className="mt-1 text-[13px] font-bold">localStorage</p>
-            </div>
+            <p className="text-[12px] leading-5 text-[var(--muted-2)]">配置已自动保存到 localStorage</p>
           </div>
-        </div>
-      </section>
-    </>
+        </section>
+      </aside>
+    </div>
+  );
+}
+
+/** 迷你界面色板：底色 / 卡面 / 文字三层，比单色块更能看出主题气质 */
+function ThemeSwatch({ bg, surface, ink, line }: { bg: string; surface: string; ink: string; line: string }) {
+  return (
+    <span className="theme-swatch" style={{ backgroundColor: bg, borderColor: line }} aria-hidden="true">
+      <span className="theme-swatch-card" style={{ backgroundColor: surface, borderColor: line }}>
+        <span className="theme-swatch-bar" style={{ backgroundColor: ink }} />
+        <span className="theme-swatch-bar is-short" style={{ backgroundColor: ink }} />
+      </span>
+    </span>
   );
 }
 
