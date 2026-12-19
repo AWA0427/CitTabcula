@@ -750,6 +750,15 @@ h3,
   transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
 }
 
+/* 服务商预设下拉：与旁边输入框区分开，保持紧凑 */
+.select.preset-select {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  font-size: 13px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
 .input:focus,
 .textarea:focus,
 .select:focus {
@@ -1651,18 +1660,6 @@ html[data-ai="GROK"] .panel {
   border: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
-}
-
-.panel-ledger::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 16px;
-  bottom: 16px;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--seal);
-  opacity: 0.5;
 }
 
 /* ---- 编号 ---- */

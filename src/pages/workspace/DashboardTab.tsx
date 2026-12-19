@@ -338,8 +338,8 @@ function ClaimTable({
   // 【B23】趋势追踪：从本地历史里找上一条同指标记录
   const history = useAnalysisStore((state) => state.history);
   const prevAnalysis = findPreviousAnalysis(history, analysis);
-  const STORAGE_KEY = 'cittabcula-claim-collapsed';
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => {
+  const STORAGE_KEY = 'cittabcula-claim-expanded';
+  const [expanded, setExpanded] = useState<Record<string, boolean>>(() => {
     try {
       return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') as Record<string, boolean>;
     } catch {
@@ -354,15 +354,17 @@ function ClaimTable({
     }
   };
   const toggle = (id: string) => {
-    setCollapsed((prev) => {
+    setExpanded((prev) => {
       const next = { ...prev, [id]: !prev[id] };
       persist(next);
       return next;
     });
   };
-  const allCollapsed = analysis.claims.length > 0 && analysis.claims.every((claim) => collapsed[claim.id]);
+  const [showAll, setShowAll] = useState(false);
+  const visibleClaims = showAll ? analysis.claims : analysis.claims.slice(0, 6);
+  const allExpanded = analysis.claims.length > 0 && analysis.claims.every((claim) => expanded[claim.id]);
   const setAll = (value: boolean) => {
-    setCollapsed((prev) => {
+    setExpanded((prev) => {
       const next: Record<string, boolean> = { ...prev };
       analysis.claims.forEach((claim) => {
         next[claim.id] = value;
@@ -383,16 +385,16 @@ function ClaimTable({
           <button
             type="button"
             className="btn btn-ghost btn-sm"
-            onClick={() => setAll(!allCollapsed)}
+            onClick={() => setAll(!allExpanded)}
           >
-            {allCollapsed ? '全部展开' : '全部收起'}
+            {allExpanded ? '全部收起' : '全部展开'}
           </button>
         </span>
       </div>
       <div>
-        {analysis.claims.map((claim) => {
+        {visibleClaims.map((claim) => {
           const trend = trendDelta(prevAnalysis, claim.metric, claim.value);
-          const open = !collapsed[claim.id];
+          const open = Boolean(expanded[claim.id]);
           const evidence = analysis.evidence.find((item) => item.claimId === claim.id);
           return (
             <div
@@ -418,7 +420,7 @@ function ClaimTable({
                 </button>
                 <span className="flex shrink-0 items-center gap-2">
                   <span className="text-right">
-                    <span className="mono block text-[10px] text-[var(--muted)]">{claim.displayValue}{claim.unit || ''}</span>
+                    <span className="mono block text-[10px] text-[var(--muted)]">{claim.displayValue}</span>
                     {trend && <span className="mono block text-[8px] text-[var(--muted-2)]">较上次 {trend.label}</span>}
                   </span>
                   <StatusBadge status={claim.status} />
@@ -439,6 +441,15 @@ function ClaimTable({
             </div>
           );
         })}
+        {analysis.claims.length > 6 ? (
+          <button
+            type="button"
+            onClick={() => setShowAll((value) => !value)}
+            className="btn btn-ghost btn-sm m-3"
+          >
+            {showAll ? '收起，只看前 6 条' : `展开全部 ${analysis.claims.length} 条`}
+          </button>
+        ) : null}
       </div>
     </section>
   );

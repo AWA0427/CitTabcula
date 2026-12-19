@@ -215,7 +215,7 @@ function ApiSection({
                 <label className="field-label" htmlFor="api-preset">服务商预设</label>
                 <select
                   id="api-preset"
-                  className="input text-[13px]"
+                  className="select preset-select"
                   value={activePreset?.id ?? ''}
                   onChange={(event) => {
                     const preset = PROVIDER_PRESETS.find((item) => item.id === event.target.value);
@@ -260,7 +260,7 @@ function ApiSection({
                 className="input mono text-[13px]"
                 value={settings.model}
                 onChange={(event) => settings.setModel(event.target.value)}
-                placeholder="留空则跟随服务端配置"
+                placeholder={activePreset ? activePreset.model || '推理接入点 ID（ep-…）' : '留空则跟随服务端配置'}
               />
               <p className="field-hint mt-1">留空即使用服务端配置的模型；换模型不改变证据校验逻辑，只改变抽取与解释质量</p>
             </div>
