@@ -148,22 +148,50 @@ export async function streamAnalysis(
   throw lastError instanceof Error ? lastError : new Error(message);
 }
 
+/** 追问流断线重连：仅在尚未收到任何输出前重试（已收到 token 后重试会造成答案重复） */
+const CHAT_MAX_RETRIES = 2;
+
 export async function streamChat(
   input: ChatRequest,
   handlers: StreamHandlers,
   signal?: AbortSignal,
 ): Promise<void> {
-  const response = await fetch('/api/chat', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      ...input,
-      clientKey: getClientKey() || undefined,
-    }),
-    signal,
-  });
-  if (!response.ok) return handleErrorResponse(response);
-  await consumeSSE(response, handlers);
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= CHAT_MAX_RETRIES; attempt += 1) {
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    let receivedAny = false;
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...input,
+          clientKey: getClientKey() || undefined,
+        }),
+        signal,
+      });
+      if (!response.ok) return handleErrorResponse(response);
+      await consumeSSE(response, {
+        onEvent: (event) => {
+          if (event.type === 'token' || event.type === 'citation' || event.type === 'tool' || event.type === 'error' || event.type === 'done') {
+            receivedAny = true;
+          }
+          handlers.onEvent(event);
+        },
+        onError: handlers.onError,
+      });
+      return;
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      lastError = error;
+      if (receivedAny || attempt >= CHAT_MAX_RETRIES) break;
+      await new Promise((resolve) => setTimeout(resolve, 800 * (attempt + 1)));
+    }
+  }
+  const detail = lastError instanceof Error ? lastError.message : '连接中断';
+  const message = `追问连接中断，已重试 ${CHAT_MAX_RETRIES} 次仍失败：${detail}`;
+  handlers.onError?.(message);
+  throw lastError instanceof Error ? lastError : new Error(message);
 }
 
 export async function readTextFile(file: File): Promise<string> {

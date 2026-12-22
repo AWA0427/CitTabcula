@@ -205,7 +205,15 @@ app.get('/api/analysis/:id', rateLimit('analysis-get', 60), (req: Request, res: 
 
 // 轻量 MCP Server：JSON-RPC 2.0 over HTTP（initialize / tools/list / tools/call）
 app.post('/api/mcp', rateLimit('mcp', 30), (req: Request, res: Response) => {
-  const response = handleMcpMessage(req.body, { getAnalysis: (id) => analysisStore.get(id) });
+  const signedIn = Boolean(currentUser(req));
+  const response = handleMcpMessage(req.body, {
+    getAnalysis: (id) => {
+      const found = analysisStore.get(id);
+      if (!found) return undefined;
+      // 隐私：示例/演示结果可公开读取；自定义材料的分析结果需登录后通过 MCP 读取（分享链接仍按 id 访问）
+      return found.mode === 'demo' || signedIn ? found : undefined;
+    },
+  });
   if (!response) {
     res.status(202).end();
     return;

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { ArrowUp, Bot, Check, ChevronDown, Loader2, Maximize2, MessageSquareText, Mic, MicOff, Minimize2, Move, PanelRight, Paperclip, Quote, Sparkles, Trash2, Volume2, Wrench, X } from 'lucide-react';
-import type { AnalysisResult, ChatCitation, ChatMessage, ToolCall } from '@shared/types';
+import type { AnalysisResult, ChatMessage } from '@shared/types';
 import { streamChat } from '../lib/api';
 import { cn, formatDuration } from '../lib/format';
 import { useSettingsStore } from '../store/settings';

@@ -8,6 +8,15 @@ import type { Request, Response } from 'express';
 const buckets = new Map<string, { count: number; resetAt: number }>();
 const RATE_WINDOW_MS = 60_000;
 
+// 周期清理已过期的分桶，避免长期运行时 Map 无限增长；unref 不阻止进程退出
+const cleanupTimer = setInterval(() => {
+  const now = Date.now();
+  for (const [key, bucket] of buckets) {
+    if (bucket.resetAt <= now) buckets.delete(key);
+  }
+}, RATE_WINDOW_MS);
+(cleanupTimer as { unref?: () => void }).unref?.();
+
 export function rateLimit(name: string, limit: number) {
   return (req: Request, res: Response, next: () => void): void => {
     const key = `${name}:${req.ip || 'unknown'}`;

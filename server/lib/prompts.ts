@@ -47,7 +47,7 @@ ${rowHint ? `结构化数据提示：${rowHint}\n` : ''}
 请从下面的材料中抽取 claim再次强调：quote 必须能在原文中逐字找到
 
 <source_document>
-${text.slice(0, 24_000)}
+${text}
 </source_document>`;
 }
 

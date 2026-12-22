@@ -21,7 +21,7 @@ import type {
 } from '../../shared/types';
 import { computeBenchmarkGaps } from './benchmarkGap';
 import { computeCredibility } from './credibility';
-import { buildDemoRun, getDemoCase } from './demo';
+import { buildDemoRun } from './demo';
 import { callChatJSON, type LLMConfig } from './llm';
 import {
   CRITIC_SYSTEM,
@@ -36,7 +36,6 @@ import { searchBenchmarks } from './rag';
 import { runRepairLoop } from './repair';
 import { buildSafetyReport, detectPromptInjection, redactPII, summaryLeaksBlockedClaims, wrapUntrustedData } from './safety';
 import {
-  average,
   formatNumber,
   looksLikeCsv,
   locateQuote,
@@ -491,7 +490,8 @@ function finalizeResult(params: {
   };
 
   return {
-    id: `analysis-${Date.now().toString(36)}`,
+    // 随机后缀：避免仅凭时间戳可预测/枚举他人的分析结果 id
+    id: `analysis-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
     title: params.title,
     subtitle: params.subtitle,
     summary,
@@ -964,7 +964,12 @@ export async function runLiveAnalysis(
     : undefined;
 
   // 安全自检的真实输入：实际发给模型的抽取 prompt 是否带不可信数据边界
-  const directExtractionPrompt = extractionUserPrompt(wrapUntrustedData(safeText), kind, rowHint);
+  // 先按上限截断原文，再包不可信数据边界，避免截断把闭合标签切掉
+  const directExtractionPrompt = extractionUserPrompt(
+    wrapUntrustedData(safeText.slice(0, MAX_DIRECT_MATERIAL_CHARS)),
+    kind,
+    rowHint,
+  );
   let untrustedIsolationApplied =
     directExtractionPrompt.includes('<untrusted_source_document>') && directExtractionPrompt.includes('</untrusted_source_document>');
 

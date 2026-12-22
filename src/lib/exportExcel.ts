@@ -15,7 +15,6 @@ const CRITIC_SEVERITY: Record<string, string> = { high: '高', medium: '中', lo
 const FONT = 'Microsoft YaHei';
 const INK = '1D2A1F';
 const ACCENT = '2E6B34';
-const ACCENT_SOFT = 'E8F2E6';
 const LINE = 'D6D1C2';
 const ALT = 'F6F8F3';
 const MUTED = '5F6A60';

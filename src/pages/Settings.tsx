@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Database,
@@ -7,7 +7,6 @@ import {
   KeyRound,
   Loader2,
   Palette,
-  Server,
   ShieldCheck,
   SlidersHorizontal,
   Trash2,
@@ -396,31 +395,6 @@ function ApiSection({
   );
 }
 
-
-function Toggle({ label, note, checked, onChange }: { label: string; note: string; checked: boolean; onChange: (value: boolean) => void }) {
-  return (
-    <label className="flex cursor-pointer items-center justify-between gap-3 border border-[var(--line)] px-2.5 py-2">
-      <span>
-        <span className="block text-[10px] font-semibold">{label}</span>
-        <span className="mt-0.5 block text-[8px] text-[var(--muted)]">{note}</span>
-      </span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        onClick={() => onChange(!checked)}
-        className={cn('relative h-5 w-9 shrink-0 rounded-full border transition-colors', checked ? 'border-[var(--accent)] bg-[var(--accent)]' : 'border-[var(--line-strong)] bg-[var(--surface-3)]')}
-      >
-        <span
-          className={cn(
-            'absolute top-0.5 h-3.5 w-3.5 rounded-full bg-[var(--surface)] shadow transition-transform',
-            checked ? 'translate-x-[18px]' : 'translate-x-0.5',
-          )}
-        />
-      </button>
-    </label>
-  );
-}
 
 function DataSection({ history, clearHistory }: { history: ReturnType<typeof useAnalysisStore.getState>['history']; clearHistory: (id: string) => void }) {
   const [cleared, setCleared] = useState(false);

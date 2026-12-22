@@ -1,5 +1,6 @@
 import type { Express, Request, Response } from 'express';
 import { getAuditLog, verifyAuditChain } from '../lib/audit';
+import { currentUser } from '../lib/auth';
 import { rateLimit } from '../lib/rateLimit';
 
 /**
@@ -40,7 +41,12 @@ export function registerSystemRoutes(app: Express): void {
     });
   });
 
-  app.get('/api/audit-log', rateLimit('audit-log', 30), (_req: Request, res: Response) => {
+  app.get('/api/audit-log', rateLimit('audit-log', 30), (req: Request, res: Response) => {
+    // 审计记录包含分析 refId 等元数据，仅登录用户可见，避免未授权读取
+    if (!currentUser(req)) {
+      res.status(401).json({ error: '请先登录后查看审计日志' });
+      return;
+    }
     res.json({ records: getAuditLog(), verification: verifyAuditChain() });
   });
 }

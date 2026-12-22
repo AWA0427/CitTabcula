@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { ArrowUpRight, Clipboard, FileText, FunctionSquare, ShieldCheck, X } from 'lucide-react';
 import type { AnalysisResult } from '@shared/types';
 import { StatusBadge } from './StatusBadge';
-import { cn, formatNumber } from '../lib/format';
+import { cn } from '../lib/format';
 
 interface EvidenceDrawerProps {
   analysis: AnalysisResult;
