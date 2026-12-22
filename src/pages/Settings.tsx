@@ -26,7 +26,7 @@ const PROVIDER_PRESETS = [
   { id: 'deepseek', name: 'DeepSeek', base: 'https://api.deepseek.com', model: 'deepseek-chat', site: 'https://platform.deepseek.com' },
   { id: 'minimax', name: 'MiniMax', base: 'https://api.minimaxi.com/v1', model: 'MiniMax-M2', site: 'https://platform.minimaxi.com' },
   { id: 'zhipu', name: '智谱 GLM', base: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-plus', site: 'https://open.bigmodel.cn' },
-  { id: 'qwen', name: '通义千问', base: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-max', site: 'https://dashscope.console.aliyun.com' },
+  { id: 'qwen', name: '通义千问', base: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-max', site: 'https://bailian.console.aliyun.com' },
   { id: 'kimi', name: 'Kimi（Moonshot）', base: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k', site: 'https://platform.moonshot.cn' },
   { id: 'doubao', name: '豆包（火山方舟）', base: 'https://ark.cn-beijing.volces.com/api/v3', model: '', site: 'https://console.volcengine.com/ark' },
 ] as const;
