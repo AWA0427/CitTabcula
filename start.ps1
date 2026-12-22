@@ -48,7 +48,7 @@ function Find-RunningPort {
 }
 
 Write-Host '========================================' -ForegroundColor Green
-Write-Host '  证析 EvidenceFlow · 一键启动' -ForegroundColor Green
+Write-Host '  CitTabcula（证链表） · 一键启动' -ForegroundColor Green
 Write-Host '========================================' -ForegroundColor Green
 Write-Host ''
 

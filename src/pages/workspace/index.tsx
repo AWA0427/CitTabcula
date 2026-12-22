@@ -162,7 +162,7 @@ export function WorkspaceV2() {
             <div className="panel p-4">
               <p className="text-[13px] font-bold">没有数据残留</p>
               <p className="mt-1 text-[12px] leading-6 text-[var(--muted)]">示例只有点击后才载入；清空后不会自动恢复</p>
-              <button type="button" className="btn btn-ghost btn-sm mt-3" onClick={() => { try { localStorage.removeItem('evidenceflow-analysis'); } catch { /* ignore */ } reset(); }}>
+              <button type="button" className="btn btn-ghost btn-sm mt-3" onClick={() => { try { localStorage.removeItem('cittabcula-analysis'); } catch { /* ignore */ } reset(); }}>
                 清空本地记录
               </button>
             </div>

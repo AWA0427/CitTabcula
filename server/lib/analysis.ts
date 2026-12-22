@@ -236,7 +236,7 @@ function tool(params: {
     label: params.label,
     args: params.args,
     result: params.result,
-    durationMs: Math.max(1, Math.round(params.durationMs)),
+    durationMs: params.durationMs > 0 ? Math.max(1, Math.round(params.durationMs)) : 0,
     status: params.status ?? 'success',
   };
 }
@@ -257,7 +257,7 @@ function step(params: {
     title: params.title,
     detail: params.detail,
     status: params.status ?? 'completed',
-    durationMs: Math.max(1, Math.round(params.durationMs)),
+    durationMs: params.durationMs > 0 ? Math.max(1, Math.round(params.durationMs)) : 0,
     tools: params.tools ?? [],
   };
 }
@@ -424,159 +424,6 @@ function retrievalQuery(title: string, claims: Claim[]): string {
   return `${title} ${metrics}`.slice(0, 600);
 }
 
-function buildStepsForRun(params: {
-  source: SourceDoc;
-  claims: Claim[];
-  benchmarks: RetrievedBenchmark[];
-  kpis: KPI[];
-  charts: ChartSpec[];
-  mode: 'live' | 'demo';
-  extractionMs: number;
-  synthesisMs: number;
-  injectionDetected: boolean;
-  piiRedacted: number;
-}): AgentStep[] {
-  const { source, claims, benchmarks, kpis, charts, extractionMs, synthesisMs } = params;
-  const verified = claims.filter((claim) => claim.status === 'verified');
-  const blocked = claims.filter((claim) => claim.status === 'unsupported' || claim.status === 'partial');
-
-  return [
-    step({
-      order: 1,
-      stage: 'plan',
-      title: '规划分析路径',
-      detail:
-        source.kind === 'csv'
-          ? '识别为结构化数据：选择「列统计 + 异常检测 + 基准对标」路径'
-          : '识别为叙事材料：选择「主张抽取 + 数值校验 + 基准检索」路径',
-      durationMs: 24,
-      tools: [
-        tool({
-          name: 'plan_analysis',
-          label: '规划器',
-          args: { kind: source.kind, chars: source.charCount, rows: source.rowCount ?? 0 },
-          result: source.kind === 'csv' ? '结构化分析路径' : '叙事材料分析路径',
-          durationMs: 24,
-        }),
-      ],
-    }),
-    step({
-      order: 2,
-      stage: 'parse',
-      title: '解析与脱敏',
-      detail: `读取 ${source.charCount.toLocaleString('zh-CN')} 字符${source.rowCount ? `、${source.rowCount} 行数据` : ''}；PII 脱敏 ${params.piiRedacted} 处`,
-      durationMs: 38,
-      tools: [
-        tool({
-          name: 'parse_document',
-          label: '文档解析',
-          args: { name: source.name, kind: source.kind },
-          result: `${source.charCount} 字符 / ${source.rowCount ?? 0} 行`,
-          durationMs: 38,
-        }),
-      ],
-    }),
-    step({
-      order: 3,
-      stage: 'extract',
-      title: '抽取主张',
-      detail: `得到 ${claims.length} 条候选主张；其中 ${verified.length} 条可直接核对，${blocked.length} 条需降级`,
-      durationMs: extractionMs,
-      tools: [
-        tool({
-          name: 'extract_claims',
-          label: '证据抽取',
-          args: { mode: params.mode, temperature: 0.1 },
-          result: `${claims.length} 条候选，${verified.length} 条已核对`,
-          durationMs: extractionMs,
-        }),
-      ],
-    }),
-    step({
-      order: 4,
-      stage: 'verify',
-      title: '确定性数值校验',
-      detail: '逐条检查引文是否存在、数字是否可回填、公式是否可复算；不通过的主张不会进入高管摘要',
-      durationMs: 31,
-      tools: [
-        tool({
-          name: 'verify_numeric_claim',
-          label: '数值校验器',
-          args: { claims: claims.length, method: 'quote + formula' },
-          result: `${verified.length} 条通过，${blocked.length} 条标记待核实`,
-          durationMs: 31,
-        }),
-      ],
-    }),
-    step({
-      order: 5,
-      stage: 'retrieve',
-      title: '检索行业基准',
-      detail: `BM25 召回 ${benchmarks.length} 条基准片段；引用只用于解释，不替代企业自身数据`,
-      durationMs: 18,
-      tools: [
-        tool({
-          name: 'search_benchmark',
-          label: 'RAG 检索',
-          args: { query: retrievalQuery(source.name, claims), topK: 3 },
-          result: benchmarks.map((item) => item.title).join('；') || '无匹配',
-          durationMs: 18,
-        }),
-      ],
-    }),
-    step({
-      order: 6,
-      stage: 'analyze',
-      title: '综合经营看板',
-      detail: `生成 ${kpis.length} 个 KPI、${charts.length} 个图表；所有图表都可以回到 claim`,
-      durationMs: synthesisMs,
-      tools: [
-        tool({
-          name: 'compose_dashboard',
-          label: '看板综合',
-          args: { kpis: kpis.length, charts: charts.length, mode: params.mode },
-          result: '结构化看板已生成',
-          durationMs: synthesisMs,
-        }),
-      ],
-    }),
-    step({
-      order: 7,
-      stage: 'critic',
-      title: '质疑官复核',
-      detail: `发现 ${blocked.length} 条需要降级或补充证据的主张；质疑记录会显示在证据链中`,
-      durationMs: 27,
-      tools: [
-        tool({
-          name: 'challenge_claims',
-          label: '质疑官',
-          args: { rules: ['unsupported', 'overclaim', 'target_as_actual'] },
-          result: blocked.length > 0 ? blocked.map((claim) => claim.metric).join('、') : '未发现高风险问题',
-          durationMs: 27,
-        }),
-      ],
-    }),
-    step({
-      order: 8,
-      stage: 'guard',
-      title: '发布闸门',
-      detail: params.injectionDetected
-        ? '检测到疑似指令注入；已将来源材料隔离为不可信数据，工具调用仍受白名单约束'
-        : '检查数值一致性、引用覆盖、待核实主张与 PII；通过后才允许导出报告',
-      durationMs: 22,
-      tools: [
-        tool({
-          name: 'publish_gate',
-          label: '安全闸门',
-          args: { requireCitation: true, blockUnsupported: true },
-          result: `${verified.length} 条可发布，${blocked.length} 条被拦截`,
-          durationMs: 22,
-        }),
-      ],
-    }),
-  ];
-}
-
 function finalizeResult(params: {
   title: string;
   subtitle: string;
@@ -601,6 +448,8 @@ function finalizeResult(params: {
   startedAt: number;
   piiRedacted: number;
   injectionDetected: boolean;
+  /** live 模式传入：实际发给模型的来源材料是否已包进不可信数据边界（真实校验结果）；demo/local 不调用外部模型 */
+  untrustedIsolation?: boolean;
   truncatedChars?: number;
 }): AnalysisResult {
   const safety = buildSafetyReport({
@@ -608,6 +457,7 @@ function finalizeResult(params: {
     evidence: params.evidence,
     piiRedacted: params.piiRedacted,
     injectionDetected: params.injectionDetected,
+    untrustedIsolation: params.untrustedIsolation ?? params.mode !== 'live',
     truncatedChars: params.truncatedChars,
   });
 
@@ -675,40 +525,50 @@ function finalizeResult(params: {
 export async function runDemoAnalysis(caseId: string, hooks: AnalysisHooks = {}): Promise<AnalysisResult> {
   const startedAt = now();
   const run = buildDemoRun(caseId);
+  let lapMark = startedAt;
+  /** 实际流逝时间（毫秒），替代写死的演示/估算数字 */
+  const lap = (): number => {
+    const t = now();
+    const d = Math.max(1, Math.round(t - lapMark));
+    lapMark = t;
+    return d;
+  };
 
   await sleep(90);
+  const planMs = lap();
   const planStep = step({
     order: 1,
     stage: 'plan',
     title: '规划分析路径',
     detail: '识别为叙事材料：选择「主张抽取 + 数值校验 + 基准检索」路径',
-    durationMs: 24,
+    durationMs: planMs,
     tools: [
       tool({
         name: 'plan_analysis',
         label: '规划器',
         args: { kind: 'transcript', caseId },
         result: '叙事材料分析路径',
-        durationMs: 24,
+        durationMs: planMs,
       }),
     ],
   });
   hooks.onStep?.(planStep);
 
   await sleep(90);
+  const parseMs = lap();
   const parseStep = step({
     order: 2,
     stage: 'parse',
     title: '解析与脱敏',
     detail: `读取 ${run.source.charCount.toLocaleString('zh-CN')} 字符；示例材料已完成 PII 检查`,
-    durationMs: 38,
+    durationMs: parseMs,
     tools: [
       tool({
         name: 'parse_document',
         label: '文档解析',
         args: { name: run.source.name, kind: run.source.kind },
         result: `${run.source.charCount} 字符`,
-        durationMs: 38,
+        durationMs: parseMs,
       }),
     ],
   });
@@ -716,38 +576,40 @@ export async function runDemoAnalysis(caseId: string, hooks: AnalysisHooks = {})
 
   await sleep(140);
   const verified = run.claims.filter((claim) => claim.status === 'verified');
+  const extractMs = lap();
   const extractStep = step({
     order: 3,
     stage: 'extract',
     title: '抽取主张',
     detail: `从案例材料中抽取 ${run.claims.length} 条主张，全部带原文引用`,
-    durationMs: 186,
+    durationMs: extractMs,
     tools: [
       tool({
         name: 'extract_claims',
         label: '证据抽取',
         args: { mode: 'demo', claims: run.claims.length },
         result: `${run.claims.length} 条候选`,
-        durationMs: 186,
+        durationMs: extractMs,
       }),
     ],
   });
   hooks.onStep?.(extractStep);
 
   await sleep(120);
+  const verifyMs = lap();
   const verifyStep = step({
     order: 4,
     stage: 'verify',
     title: '确定性数值校验',
     detail: `逐条比对引文与公式：${verified.length} 条通过，${run.claims.length - verified.length} 条标记待核实`,
-    durationMs: 31,
+    durationMs: verifyMs,
     tools: [
       tool({
         name: 'verify_numeric_claim',
         label: '数值校验器',
         args: { claims: run.claims.length, method: 'quote + formula' },
         result: `${verified.length} 条通过`,
-        durationMs: 31,
+        durationMs: verifyMs,
       }),
     ],
   });
@@ -755,38 +617,40 @@ export async function runDemoAnalysis(caseId: string, hooks: AnalysisHooks = {})
 
   await sleep(150);
   const benchmarks = searchBenchmarks(retrievalQuery(run.title, run.claims), 3);
+  const retrieveMs = lap();
   const retrieveStep = step({
     order: 5,
     stage: 'retrieve',
     title: '检索行业基准',
     detail: `BM25 召回 ${benchmarks.length} 条基准片段，用于解释而非替代企业数据`,
-    durationMs: 18,
+    durationMs: retrieveMs,
     tools: [
       tool({
         name: 'search_benchmark',
         label: 'RAG 检索',
         args: { query: retrievalQuery(run.title, run.claims), topK: 3 },
         result: benchmarks.map((item) => item.title).join('；') || '无匹配',
-        durationMs: 18,
+        durationMs: retrieveMs,
       }),
     ],
   });
   hooks.onStep?.(retrieveStep);
 
   await sleep(160);
+  const analyzeMs = lap();
   const analyzeStep = step({
     order: 6,
     stage: 'analyze',
     title: '综合经营看板',
     detail: `生成 ${run.kpis.length} 个 KPI、${run.charts.length} 个图表`,
-    durationMs: 210,
+    durationMs: analyzeMs,
     tools: [
       tool({
         name: 'compose_dashboard',
         label: '看板综合',
         args: { kpis: run.kpis.length, charts: run.charts.length },
         result: '结构化看板已生成',
-        durationMs: 210,
+        durationMs: analyzeMs,
       }),
     ],
   });
@@ -798,19 +662,20 @@ export async function runDemoAnalysis(caseId: string, hooks: AnalysisHooks = {})
   const critics = criticsFromBlockedClaims(run.claims);
   // 无 Key 不调模型：修复记录诚实记为「未能自动修复」，不伪造 fixed 结果
   const repairs = failedRepairsFromBlockedClaims(run.claims);
+  const criticMs = lap();
   const criticStep = step({
     order: 7,
     stage: 'critic',
     title: '质疑官复核',
     detail: `质疑官拦截 ${blocked.length} 条高风险主张；其中同比口径缺少基期，已从高管摘要移除`,
-    durationMs: 27,
+    durationMs: criticMs,
     tools: [
       tool({
         name: 'challenge_claims',
         label: '质疑官',
         args: { rules: ['unsupported', 'overclaim', 'target_as_actual'] },
         result: blocked.map((claim) => claim.metric).join('、') || '未发现高风险问题',
-        durationMs: 27,
+        durationMs: criticMs,
       }),
     ],
   });
@@ -818,19 +683,20 @@ export async function runDemoAnalysis(caseId: string, hooks: AnalysisHooks = {})
   hooks.onStep?.(criticStep);
 
   await sleep(100);
+  const guardMs = lap();
   const guardStep = step({
     order: 8,
     stage: 'guard',
     title: '发布闸门',
     detail: '检查数值一致性、引用覆盖、待核实主张与 PII；通过后才允许导出报告',
-    durationMs: 22,
+    durationMs: guardMs,
     tools: [
       tool({
         name: 'publish_gate',
         label: '安全闸门',
         args: { requireCitation: true, blockUnsupported: true },
         result: `${verified.length} 条可发布，${blocked.length} 条被拦截`,
-        durationMs: 22,
+        durationMs: guardMs,
       }),
     ],
   });
@@ -853,7 +719,7 @@ export async function runDemoAnalysis(caseId: string, hooks: AnalysisHooks = {})
     critics,
     repairs,
     mode: 'demo',
-    model: 'EvidenceFlow Demo Engine',
+    model: 'CitTabcula Demo Engine',
     startedAt,
     piiRedacted: 0,
     injectionDetected: false,
@@ -1049,14 +915,14 @@ export async function runLiveAnalysis(
     stage: 'plan',
     title: '规划分析路径',
     detail: kind === 'csv' ? '识别为结构化数据：列统计 + 指标校验 + 基准对标' : '识别为叙事材料：主张抽取 + 数值校验 + 基准检索',
-    durationMs: 21,
+    durationMs: 0,
     tools: [
       tool({
         name: 'plan_analysis',
         label: '规划器',
         args: { kind, chars: source.charCount, rows: source.rowCount ?? 0, injection: injection.detected },
         result: kind === 'csv' ? '结构化分析路径' : '叙事材料分析路径',
-        durationMs: 21,
+        durationMs: 0,
       }),
     ],
   });
@@ -1067,14 +933,14 @@ export async function runLiveAnalysis(
     stage: 'parse',
     title: '解析与脱敏',
     detail: `读取 ${source.charCount.toLocaleString('zh-CN')} 字符${source.rowCount ? `、${source.rowCount} 行` : ''}；脱敏 ${redaction.count} 处`,
-    durationMs: 35,
+    durationMs: 0,
     tools: [
       tool({
         name: 'parse_document',
         label: '文档解析',
         args: { name: sourceName, kind },
         result: `${source.charCount} 字符${parsedCsv ? ` / ${parsedCsv.rows.length} 行` : ''}`,
-        durationMs: 35,
+        durationMs: 0,
       }),
     ],
   });
@@ -1097,12 +963,17 @@ export async function runLiveAnalysis(
         .join('\n')
     : undefined;
 
+  // 安全自检的真实输入：实际发给模型的抽取 prompt 是否带不可信数据边界
+  const directExtractionPrompt = extractionUserPrompt(wrapUntrustedData(safeText), kind, rowHint);
+  let untrustedIsolationApplied =
+    directExtractionPrompt.includes('<untrusted_source_document>') && directExtractionPrompt.includes('</untrusted_source_document>');
+
   // 现有截断逻辑：<=24,000 字直通；分块全部失败时也回退到这里
   const extractOnce = async (): Promise<ExtractionResponse> => {
     try {
       return await callChatJSON<ExtractionResponse>(trackedConfig, {
         system: EXTRACTION_SYSTEM,
-        user: extractionUserPrompt(wrapUntrustedData(safeText), kind, rowHint),
+        user: directExtractionPrompt,
         temperature: requestTemperature ?? 0.05,
         maxTokens: 2600,
       });
@@ -1123,9 +994,13 @@ export async function runLiveAnalysis(
     let chunkSubtitle: string | undefined;
     for (const chunk of chunks) {
       try {
+        const chunkPrompt = extractionUserPrompt(wrapUntrustedData(chunk), kind, undefined);
+        if (chunkPrompt.includes('<untrusted_source_document>') && chunkPrompt.includes('</untrusted_source_document>')) {
+          untrustedIsolationApplied = true;
+        }
         const partial = await callChatJSON<ExtractionResponse>(trackedConfig, {
           system: EXTRACTION_SYSTEM,
-          user: extractionUserPrompt(wrapUntrustedData(chunk), kind, undefined),
+          user: chunkPrompt,
           temperature: requestTemperature ?? 0.05,
           maxTokens: 2600,
         });
@@ -1534,14 +1409,14 @@ export async function runLiveAnalysis(
     stage: 'guard',
     title: '发布闸门',
     detail: '检查数值一致性、引用覆盖、待核实主张与 PII；通过后才允许导出报告',
-    durationMs: 19,
+    durationMs: 0,
     tools: [
       tool({
         name: 'publish_gate',
         label: '安全闸门',
         args: { requireCitation: true, blockUnsupported: true },
         result: `${verifiedAfterRepair} 条可发布，${blockedAfterRepair} 条被拦截`,
-        durationMs: 19,
+        durationMs: 0,
       }),
     ],
   });
@@ -1584,6 +1459,7 @@ export async function runLiveAnalysis(
     startedAt,
     piiRedacted: redaction.count,
     injectionDetected: injection.detected,
+    untrustedIsolation: untrustedIsolationApplied,
     truncatedChars: Math.max(
       0,
       safeText.length - (chunkedUsed ? chunkCoveredChars(chunks.length) : MAX_DIRECT_MATERIAL_CHARS),
@@ -1599,6 +1475,14 @@ export async function runLiveAnalysis(
  */
 export async function runLocalAnalysis(request: AnalyzeRequest, hooks: AnalysisHooks = {}): Promise<AnalysisResult> {
   const startedAt = now();
+  let lapMark = startedAt;
+  /** 实际流逝时间（毫秒），替代写死的演示/估算数字 */
+  const lap = (): number => {
+    const t = now();
+    const d = Math.max(1, Math.round(t - lapMark));
+    lapMark = t;
+    return d;
+  };
   const sourceName = request.sourceName?.trim() || '未命名材料.txt';
   const combinedText = combineRequestText(request);
   const kind: SourceDoc['kind'] = request.kind ?? (looksLikeCsv(combinedText) ? 'csv' : 'transcript');
@@ -1613,37 +1497,39 @@ export async function runLocalAnalysis(request: AnalyzeRequest, hooks: AnalysisH
     rows: request.rows ?? parsedCsv?.rows,
   });
 
+  const planMs = lap();
   const planStep = step({
     order: 1,
     stage: 'plan',
     title: '规划分析路径',
     detail: '未配置模型 Key，切换到本地启发式路径：只抽取带明确数字的句子，不做生成式推断',
-    durationMs: 18,
+    durationMs: planMs,
     tools: [
       tool({
         name: 'plan_analysis',
         label: '规划器',
         args: { kind, mode: 'local', chars: source.charCount },
         result: '本地启发式路径',
-        durationMs: 18,
+        durationMs: planMs,
       }),
     ],
   });
   hooks.onStep?.(planStep);
 
+  const parseMs = lap();
   const parseStep = step({
     order: 2,
     stage: 'parse',
     title: '解析与脱敏',
     detail: `读取 ${source.charCount.toLocaleString('zh-CN')} 字符；脱敏 ${redaction.count} 处`,
-    durationMs: 26,
+    durationMs: parseMs,
     tools: [
       tool({
         name: 'parse_document',
         label: '文档解析',
         args: { name: sourceName, kind },
         result: `${source.charCount} 字符`,
-        durationMs: 26,
+        durationMs: parseMs,
       }),
     ],
   });
@@ -1678,56 +1564,59 @@ export async function runLocalAnalysis(request: AnalyzeRequest, hooks: AnalysisH
   }
 
   const verified = claims.filter((claim) => claim.status === 'verified');
+  const extractMs = lap();
   const extractStep = step({
     order: 3,
     stage: 'extract',
     title: '抽取主张',
     detail: `本地规则抽取 ${claims.length} 条带数字的候选句；不做语义扩写`,
-    durationMs: 42,
+    durationMs: extractMs,
     tools: [
       tool({
         name: 'extract_claims',
         label: '证据抽取',
         args: { mode: 'local_heuristic' },
         result: `${claims.length} 条候选`,
-        durationMs: 42,
+        durationMs: extractMs,
       }),
     ],
   });
   hooks.onStep?.(extractStep);
 
+  const verifyMs = lap();
   const verifyStep = step({
     order: 4,
     stage: 'verify',
     title: '确定性数值校验',
     detail: `逐条回查引文：${verified.length} 条通过，${claims.length - verified.length} 条降级`,
-    durationMs: 24,
+    durationMs: verifyMs,
     tools: [
       tool({
         name: 'verify_numeric_claim',
         label: '数值校验器',
         args: { claims: claims.length },
         result: `${verified.length} 条通过`,
-        durationMs: 24,
+        durationMs: verifyMs,
       }),
     ],
   });
   hooks.onStep?.(verifyStep);
 
   const benchmarks = searchBenchmarks(retrievalQuery(request.title || sourceName, claims), 3);
+  const retrieveMs = lap();
   const retrieveStep = step({
     order: 5,
     stage: 'retrieve',
     title: '检索行业基准',
     detail: `BM25 召回 ${benchmarks.length} 条基准片段`,
-    durationMs: 14,
+    durationMs: retrieveMs,
     tools: [
       tool({
         name: 'search_benchmark',
         label: 'RAG 检索',
         args: { query: retrievalQuery(request.title || sourceName, claims), topK: 3 },
         result: benchmarks.map((item) => item.title).join('；') || '无匹配',
-        durationMs: 14,
+        durationMs: retrieveMs,
       }),
     ],
   });
@@ -1738,19 +1627,20 @@ export async function runLocalAnalysis(request: AnalyzeRequest, hooks: AnalysisH
     subtitle: kind === 'csv' ? '结构化数据' : '经营材料',
     claims,
   });
+  const analyzeMs = lap();
   const analyzeStep = step({
     order: 6,
     stage: 'analyze',
     title: '综合经营看板',
     detail: `生成 ${fallback.kpis.length} 个 KPI、${fallback.charts.length} 个图表；未配置模型，不生成新的因果判断`,
-    durationMs: 20,
+    durationMs: analyzeMs,
     tools: [
       tool({
         name: 'compose_dashboard',
         label: '看板综合',
         args: { mode: 'local' },
         result: '结构化看板已生成',
-        durationMs: 20,
+        durationMs: analyzeMs,
       }),
     ],
   });
@@ -1761,38 +1651,40 @@ export async function runLocalAnalysis(request: AnalyzeRequest, hooks: AnalysisH
   const critics = criticsFromBlockedClaims(claims);
   // 本地模式不调模型：修复记录诚实记为「未能自动修复」，不伪造 fixed 结果
   const repairs = failedRepairsFromBlockedClaims(claims);
+  const criticMs = lap();
   const criticStep = step({
     order: 7,
     stage: 'critic',
     title: '质疑官复核',
     detail: `标记 ${blocked.length} 条需要补充凭证的主张`,
-    durationMs: 18,
+    durationMs: criticMs,
     tools: [
       tool({
         name: 'challenge_claims',
         label: '质疑官',
         args: { rules: ['unsupported', 'overclaim'] },
         result: blocked.map((claim) => claim.metric).join('、') || '未发现高风险问题',
-        durationMs: 18,
+        durationMs: criticMs,
       }),
     ],
   });
   hooks.onCritic?.(critics);
   hooks.onStep?.(criticStep);
 
+  const guardMs = lap();
   const guardStep = step({
     order: 8,
     stage: 'guard',
     title: '发布闸门',
     detail: '检查数值一致性、引用覆盖与 PII；本地模式只发布已核对的主张',
-    durationMs: 12,
+    durationMs: guardMs,
     tools: [
       tool({
         name: 'publish_gate',
         label: '安全闸门',
         args: { requireCitation: true, blockUnsupported: true },
         result: `${verified.length} 条可发布，${blocked.length} 条被拦截`,
-        durationMs: 12,
+        durationMs: guardMs,
       }),
     ],
   });

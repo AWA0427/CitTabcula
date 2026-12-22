@@ -10,7 +10,7 @@ import { saveExportToDisk } from './saveExport';
  * - 所有分析都通过 SSE 返回，前端可以逐阶段展示 Agent 轨迹
  */
 
-export const CLIENT_KEY_STORAGE = 'evidenceflow-session-key';
+export const CLIENT_KEY_STORAGE = 'cittabcula-session-key';
 /** Key 保存/清除后派发，顶栏徽标监听此事件即时刷新（无需整页刷新） */
 export const CLIENT_KEY_CHANGED_EVENT = 'cit-client-key-changed';
 
@@ -105,12 +105,17 @@ export async function streamAnalysis(
   signal?: AbortSignal,
 ): Promise<AnalysisResult | null> {
   let lastError: unknown;
+  // 幂等键：同一次分析的所有重试复用同一个 key，服务端命中后直接回放结果，避免断线重跑整条 LLM 流水线（重复计费/结果漂移）
+  const idempotencyKey =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `ana-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   for (let attempt = 0; attempt <= STREAM_MAX_RETRIES; attempt += 1) {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     try {
       const response = await fetch('/api/analyze', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
         body: JSON.stringify({
           ...input,
           clientKey: getClientKey() || undefined,

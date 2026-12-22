@@ -344,7 +344,7 @@ function ApiSection({
             {[
               ['流式输出', config?.capabilities.streaming ? '已启用' : '—', 'SSE 逐字渲染'],
               ['Function Calling', config?.capabilities.functionCalling ? '已启用' : '—', '工具白名单'],
-              ['视觉模型', config?.capabilities.vision ? '已配置' : '未配置', 'PDF / 图表识别'],
+              ['视觉模型', '预留（未启用）', 'PDF / 图表识别为 roadmap，当前仅支持文本 / Markdown / CSV'],
               ['LLM 调用', config?.capabilities.llm ? '已就绪' : '未配置', '服务端或客户端 Key 可用'],
               ['质疑官（真 LLM）', config?.capabilities.critic ? '已就绪' : '未配置', '红队质疑，配 Key 后真实调用'],
               ['证据修复回路', config?.capabilities.repair ? '已就绪' : '未配置', '回原文重抽取并校验'],
@@ -463,7 +463,7 @@ function DataSection({ history, clearHistory }: { history: ReturnType<typeof use
               type="button"
               className="btn btn-ghost btn-sm"
               onClick={() => {
-                void downloadJSON(`evidenceflow-history-${Date.now()}.json`, history)
+                void downloadJSON(`cittabcula-history-${Date.now()}.json`, history)
                   .then((path) => showToast(`已导出历史 JSON：${path}`))
                   .catch((error: unknown) => showToast(error instanceof Error ? error.message : '导出失败', 'error'));
               }}

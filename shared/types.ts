@@ -1,5 +1,5 @@
 /**
- * 证析 EvidenceFlow — 共享类型定义
+ * CitTabcula（证链表） — 共享类型定义
  *
  * 设计原则：
  * 1. 大模型只输出「主张」和「解释」，不直接拥有数字的最终解释权；
@@ -358,6 +358,7 @@ export interface ApiConfigResponse {
   hasServerKey: boolean;
   model: string;
   baseUrl: string;
+  /** 视觉多模态为预留能力（当前未接入，恒为 false） */
   visionEnabled: boolean;
   authRequired: boolean;
   demoAccount: { username: string; password: string } | null;
@@ -365,6 +366,7 @@ export interface ApiConfigResponse {
     streaming: boolean;
     functionCalling: boolean;
     rag: boolean;
+    /** 视觉多模态为预留能力（当前未接入，恒为 false） */
     vision: boolean;
     /** 服务端或客户端 Key 可用（/api/config 返回；旧响应可能缺省） */
     llm?: boolean;

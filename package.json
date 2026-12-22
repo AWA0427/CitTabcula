@@ -1,9 +1,9 @@
 {
-  "name": "evidenceflow",
+  "name": "cittabcula",
   "private": true,
   "version": "0.9.0",
   "type": "module",
-  "description": "证析 EvidenceFlow — 可审计的 AI 经营分析工作台",
+  "description": "CitTabcula（证链表） — 可审计的 AI 经营分析工作台",
   "packageManager": "pnpm@11.28.5",
   "engines": {
     "node": ">=20"

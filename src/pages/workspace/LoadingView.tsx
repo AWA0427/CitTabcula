@@ -9,19 +9,34 @@ import { cn } from '../../lib/format';
  * 设计意图：不是"转圈等结果"，而是把 8 个阶段逐格点亮，
  * 让评审看到每一步在做什么、做完了几步
  */
+/** 与后端 analysis.ts 真实流水线的 8 个阶段一一对应；live 模式的「质疑官复核」与「证据修复回路」同属 critic 阶段，共用一个格子 */
+const PIPELINE_STAGES: Array<{ stage: AgentStep['stage']; label: string }> = [
+  { stage: 'plan', label: '规划路径' },
+  { stage: 'parse', label: '解析与脱敏' },
+  { stage: 'extract', label: '抽取主张' },
+  { stage: 'verify', label: '确定性校验' },
+  { stage: 'retrieve', label: '检索基准' },
+  { stage: 'analyze', label: '综合看板' },
+  { stage: 'critic', label: '质疑与修复' },
+  { stage: 'guard', label: '发布闸门' },
+];
+
 export function LoadingView({ steps, notice }: { steps: AgentStep[]; notice: string | null }) {
-  const progress = Math.min(100, Math.round((steps.length / 8) * 100));
+  const reached = new Set(steps.map((item) => item.stage));
+  const running = new Set(steps.filter((item) => item.status === 'running').map((item) => item.stage));
+  const reachedCount = PIPELINE_STAGES.filter((item) => reached.has(item.stage)).length;
+  const progress = Math.min(100, Math.round((reachedCount / PIPELINE_STAGES.length) * 100));
   return (
     <div className="container-wide py-8">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="kicker">正在建立证据链</div>
           <h1 className="display-md mt-3">正在建立证据链</h1>
-          <p className="mt-2 text-[11px] text-[var(--muted)]">抽取 → 校验 → 检索 → 综合 → 质疑 → 发布闸门</p>
+          <p className="mt-2 text-[11px] text-[var(--muted)]">规划 → 解析脱敏 → 抽取 → 校验 → 检索 → 综合 → 质疑修复 → 发布闸门</p>
         </div>
         <div className="flex items-center gap-2 text-[10px] text-[var(--muted)]">
           <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)]" />
-          {progress}% · {steps.length}/8 阶段
+          {progress}% · {reachedCount}/{PIPELINE_STAGES.length} 阶段
         </div>
       </div>
 
@@ -30,13 +45,13 @@ export function LoadingView({ steps, notice }: { steps: AgentStep[]; notice: str
       </div>
 
       <div className="mb-4 grid grid-cols-4 gap-1.5 md:grid-cols-8">
-        {['抽取主张', '定位原文', '公式计算', '查基准', '证据校验', '拦截', '生成摘要', '发布闸门'].map((label, index) => {
-          const done = steps.length > index;
-          const running = steps.length === index;
+        {PIPELINE_STAGES.map((item, index) => {
+          const isRunning = running.has(item.stage);
+          const done = reached.has(item.stage) && !isRunning;
           return (
-            <div key={label} className={cn('pipeline-step text-center', done ? 'is-done' : running ? 'is-live' : '')}>
+            <div key={item.stage} className={cn('pipeline-step text-center', done ? 'is-done' : isRunning ? 'is-live' : '')}>
               <p className="mono text-[12px] font-bold text-[var(--accent)]">{String(index + 1).padStart(2, '0')}</p>
-              <p className="mt-0.5 text-[12px] leading-4">{label}</p>
+              <p className="mt-0.5 text-[12px] leading-4">{item.label}</p>
             </div>
           );
         })}

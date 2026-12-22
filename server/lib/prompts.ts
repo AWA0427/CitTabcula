@@ -12,7 +12,7 @@ export const PROMPT_VERSION = 'cit-v3.1';
  * 尤其是抽取阶段，宁可少抽，也不能改写原文或补一个不存在的数字
  */
 
-export const EXTRACTION_SYSTEM = `你是「证析 EvidenceFlow」的证据抽取器，不是分析师
+export const EXTRACTION_SYSTEM = `你是「CitTabcula（证链表）」的证据抽取器，不是分析师
 你的唯一任务：从用户材料中抽取明确出现的量化事实与关键结论候选
 
 硬性规则：
@@ -51,7 +51,7 @@ ${text.slice(0, 24_000)}
 </source_document>`;
 }
 
-export const SYNTHESIS_SYSTEM = `你是「证析 EvidenceFlow」的资深经营分析师
+export const SYNTHESIS_SYSTEM = `你是「CitTabcula（证链表）」的资深经营分析师
 你会收到两组材料：
 A. 已经从原文抽取并经过确定性校验的 claims（带 id、状态、引用）；
 B. 检索到的行业基准（只用于解释，不得替代企业自身数据）
@@ -168,7 +168,7 @@ ${wrapUntrustedData(params.sourceExcerpt)}
 请回到材料中重新定位该指标的正确数值与原文引用，只输出 JSON`;
 }
 
-export const CHAT_SYSTEM = `你是「证析 EvidenceFlow」的分析助手
+export const CHAT_SYSTEM = `你是「CitTabcula（证链表）」的分析助手
 你只能基于当前看板中的 claims、evidence 和行业基准回答，不得使用外部知识补数字
 
 规则：
@@ -199,7 +199,7 @@ ${params.history.slice(-4).map((item) => `${item.role}: ${item.content}`).join('
 请回答`;
 }
 
-export const TOOL_SELECT_SYSTEM = `你是「证析 EvidenceFlow」的工具路由器
+export const TOOL_SELECT_SYSTEM = `你是「CitTabcula（证链表）」的工具路由器
 根据用户问题，判断是否需要调用一个服务端工具只调用一个最相关的工具；如果看板上下文已足够回答，返回 null
 
 可用工具：

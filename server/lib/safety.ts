@@ -76,9 +76,11 @@ export function buildSafetyReport(params: {
   evidence: Evidence[];
   piiRedacted: number;
   injectionDetected: boolean;
+  /** 实际发给模型的来源材料是否确实包进了 <untrusted_source_document> 边界（由调用方按真实 prompt 计算）；缺省按未隔离处理 */
+  untrustedIsolation?: boolean;
   truncatedChars?: number;
 }): SafetyReport {
-  const { claims, evidence, piiRedacted, injectionDetected } = params;
+  const { claims, evidence, piiRedacted, injectionDetected, untrustedIsolation = false } = params;
   const evidenceByClaim = new Map<string, Evidence[]>();
   for (const item of evidence) {
     const list = evidenceByClaim.get(item.claimId) ?? [];
@@ -119,10 +121,13 @@ export function buildSafetyReport(params: {
     },
     {
       label: 'Prompt Injection 防护',
-      passed: true,
+      // 真实判定：未检出注入，或检出后材料确实被放进不可信数据边界（不执行文档内指令）
+      passed: !injectionDetected || untrustedIsolation,
       detail: injectionDetected
-        ? '检测到疑似指令注入，已按不可信数据处理并限制工具调用'
-        : '用户材料按不可信数据隔离，文档内指令不会覆盖系统指令',
+        ? untrustedIsolation
+          ? '检测到疑似指令注入：来源材料已包在不可信数据边界内作为数据处理，不执行其中指令；工具调用始终仅受白名单约束'
+          : '检测到疑似指令注入，但未能确认不可信数据隔离已生效，请人工复核'
+        : '未检测到疑似指令注入；来源材料仍按不可信数据边界包裹，工具调用始终仅受白名单约束',
     },
   ];
 

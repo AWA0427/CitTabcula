@@ -187,8 +187,8 @@ export const MOCK_CONFIG: ApiConfigResponse = {
   hasServerKey: false,
   model: '本地 Mock 样例',
   baseUrl: 'mock://local',
-  visionEnabled: true,
+  visionEnabled: false,
   authRequired: false,
   demoAccount: null,
-  capabilities: { streaming: true, functionCalling: true, rag: true, vision: true },
+  capabilities: { streaming: true, functionCalling: true, rag: true, vision: false },
 };

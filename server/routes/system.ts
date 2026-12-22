@@ -22,7 +22,7 @@ export function registerSystemRoutes(app: Express): void {
   app.get('/api/config', (_req: Request, res: Response) => {
     const hasServerKey = Boolean(process.env.DEEPSEEK_API_KEY?.trim());
     const allowClientKey = process.env.ALLOW_CLIENT_KEY !== 'false';
-    const hasVision = Boolean(process.env.VISION_API_KEY?.trim());
+    // 视觉多模态为预留能力：当前代码不接受 PDF / 图片，也不调用任何视觉模型（配置 VISION_* 也不生效）
     const llmReady = hasServerKey || allowClientKey;
     res.json({
       demoMode: process.env.DEMO_MODE !== 'false' || !llmReady,
@@ -33,7 +33,7 @@ export function registerSystemRoutes(app: Express): void {
         functionCalling: true,
         llm: llmReady,
         rag: true,
-        vision: hasVision,
+        vision: false,
         critic: llmReady,
         repair: llmReady,
       },

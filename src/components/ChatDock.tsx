@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from '
 import { ArrowUp, Bot, Check, ChevronDown, Loader2, Maximize2, MessageSquareText, Mic, MicOff, Minimize2, Move, PanelRight, Paperclip, Quote, Sparkles, Trash2, Volume2, Wrench, X } from 'lucide-react';
 import type { AnalysisResult, ChatCitation, ChatMessage, ToolCall } from '@shared/types';
 import { streamChat } from '../lib/api';
-import { cn } from '../lib/format';
+import { cn, formatDuration } from '../lib/format';
 import { useSettingsStore } from '../store/settings';
 
 interface ChatDockProps {
@@ -396,7 +396,7 @@ export function ChatDock({ analysis, onCitation }: ChatDockProps) {
               <div className="flex flex-wrap gap-1">
                 {message.toolCalls.map((tool) => (
                   <span key={tool.id} className="chip mono text-[8px]">
-                    <Wrench className="h-2.5 w-2.5" /> {tool.name} · {tool.durationMs}ms
+                    <Wrench className="h-2.5 w-2.5" /> {tool.name} · {formatDuration(tool.durationMs)}
                   </span>
                 ))}
               </div>

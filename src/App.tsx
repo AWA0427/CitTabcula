@@ -42,7 +42,7 @@ function AiVariantBadge() {
 
   useEffect(() => {
     if (!queryVariant) return;
-    try { sessionStorage.setItem('evidenceflow-ai-variant', queryVariant.toUpperCase()); } catch { /* ignore */ }
+    try { sessionStorage.setItem('cittabcula-ai-variant', queryVariant.toUpperCase()); } catch { /* ignore */ }
   }, [queryVariant]);
 
   useEffect(() => {

@@ -14,7 +14,7 @@
       // 在 React 挂载前应用主题，避免深浅色切换闪屏。
       (function () {
         try {
-          var raw = localStorage.getItem('evidenceflow-settings');
+          var raw = localStorage.getItem('cittabcula-settings');
           var state = raw ? (JSON.parse(raw).state || {}) : {};
           var mode = state.mode || 'system';
           var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;

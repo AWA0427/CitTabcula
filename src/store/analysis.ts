@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { AgentStep, AnalysisResult, AnalyzeRequest, SourceKind } from '@shared/types';
+import type { AgentStep, AnalysisResult, AnalyzeRequest, SourceKind, StreamEvent } from '@shared/types';
 import { streamAnalysis } from '../lib/api';
 import { useSettingsStore } from './settings';
 
@@ -29,6 +29,38 @@ interface AnalysisState {
   clearError: () => void;
 }
 
+type AnalysisSet = (partial: Partial<AnalysisState> | ((state: AnalysisState) => Partial<AnalysisState>)) => void;
+
+/** 统一处理分析流事件：stage/token/result 之外，把 critic/repair/tool 写进 notice，让质疑官与修复回路在加载态可见 */
+function applyAnalysisEvent(event: StreamEvent, set: AnalysisSet): void {
+  if (event.type === 'stage') {
+    set((state) => ({ steps: [...state.steps.filter((item) => item.id !== event.step.id), event.step] }));
+  }
+  if (event.type === 'token') set({ notice: event.text });
+  if (event.type === 'critic') {
+    const critics = event.data.critics;
+    const high = critics.filter((item) => item.severity === 'high').length;
+    set({ notice: `质疑官：提出 ${critics.length} 条质疑${high ? `（其中 ${high} 条高严重度）` : ''}，等待修复与发布闸门…` });
+  }
+  if (event.type === 'repair') {
+    const repair = event.data;
+    const outcome = repair.outcome === 'fixed' ? '已修复' : repair.outcome === 'partial' ? '部分修复' : '修复未成功';
+    set({ notice: `修复回路：${repair.claimId}「${repair.before || '—'}」→「${repair.after || '—'}」（${outcome}）` });
+  }
+  if (event.type === 'tool') {
+    set({ notice: `工具调用：${event.tool?.label || event.tool?.name || event.stepId}` });
+  }
+  if (event.type === 'error') set({ error: event.message });
+  if (event.type === 'result') {
+    set((state) => ({
+      analysis: event.data,
+      steps: event.data.agentSteps,
+      phase: 'ready',
+      history: [event.data, ...state.history.filter((item) => item.id !== event.data.id)].slice(0, 5),
+    }));
+  }
+}
+
 export const useAnalysisStore = create<AnalysisState>()(
   persist(
     (set, get) => ({
@@ -46,19 +78,7 @@ export const useAnalysisStore = create<AnalysisState>()(
             { demoCaseId: caseId, text: '' },
             {
               onEvent: (event) => {
-                if (event.type === 'stage') {
-                  set((state) => ({ steps: [...state.steps.filter((item) => item.id !== event.step.id), event.step] }));
-                }
-                if (event.type === 'token') set({ notice: event.text });
-                if (event.type === 'error') set({ error: event.message });
-                if (event.type === 'result') {
-                  set((state) => ({
-                    analysis: event.data,
-                    steps: event.data.agentSteps,
-                    phase: 'ready',
-                    history: [event.data, ...state.history.filter((item) => item.id !== event.data.id)].slice(0, 5),
-                  }));
-                }
+                applyAnalysisEvent(event, set);
               },
               onError: (message) => set({ error: message }),
             },
@@ -84,19 +104,7 @@ export const useAnalysisStore = create<AnalysisState>()(
             } as AnalyzeRequest,
             {
               onEvent: (event) => {
-                if (event.type === 'stage') {
-                  set((state) => ({ steps: [...state.steps.filter((item) => item.id !== event.step.id), event.step] }));
-                }
-                if (event.type === 'token') set({ notice: event.text });
-                if (event.type === 'error') set({ error: event.message });
-                if (event.type === 'result') {
-                  set((state) => ({
-                    analysis: event.data,
-                    steps: event.data.agentSteps,
-                    phase: 'ready',
-                    history: [event.data, ...state.history.filter((item) => item.id !== event.data.id)].slice(0, 5),
-                  }));
-                }
+                applyAnalysisEvent(event, set);
               },
               onError: (message) => set({ error: message }),
             },
@@ -147,7 +155,7 @@ export const useAnalysisStore = create<AnalysisState>()(
       clearError: () => set({ error: null }),
     }),
     {
-      name: 'evidenceflow-analysis',
+      name: 'cittabcula-analysis',
       version: 1,
       partialize: (state) => ({ history: state.history }),
     },

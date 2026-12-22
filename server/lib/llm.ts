@@ -403,7 +403,7 @@ export async function* streamChatText(
 }
 
 export function modelLabel(config: LLMConfig | null): string {
-  if (!config) return 'EvidenceFlow Demo Engine';
+  if (!config) return 'CitTabcula Demo Engine';
   return config.model;
 }
 

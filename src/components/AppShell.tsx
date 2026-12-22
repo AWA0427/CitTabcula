@@ -87,7 +87,7 @@ export function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
-      return localStorage.getItem('evidenceflow-sidebar-collapsed') === '1';
+      return localStorage.getItem('cittabcula-sidebar-collapsed') === '1';
     } catch {
       return false;
     }
@@ -107,7 +107,7 @@ export function AppShell() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('evidenceflow-sidebar-collapsed', sidebarCollapsed ? '1' : '0');
+      localStorage.setItem('cittabcula-sidebar-collapsed', sidebarCollapsed ? '1' : '0');
     } catch {
       // localStorage 可能被隐私模式禁用
     }

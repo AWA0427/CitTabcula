@@ -20,6 +20,8 @@ export function formatDate(value: string | Date): string {
 }
 
 export function formatDuration(ms: number): string {
+  // 0 表示该步骤未单独计时（不展示编造的耗时）
+  if (!Number.isFinite(ms) || ms <= 0) return '未计时';
   if (ms < 1000) return `${Math.round(ms)}ms`;
   return `${(ms / 1000).toFixed(1)}s`;
 }

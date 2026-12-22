@@ -589,7 +589,7 @@ async function start(): Promise<void> {
 
   app.listen(PORT, '0.0.0.0', () => {
     const hasKey = Boolean(process.env.DEEPSEEK_API_KEY?.trim());
-    console.info(`EvidenceFlow server: http://127.0.0.1:${PORT}`);
+    console.info(`CitTabcula server: http://127.0.0.1:${PORT}`);
     console.info(`  model: ${modelLabel(resolveLLMConfig({}))} | server key: ${hasKey ? 'yes' : 'no'} | demo fallback: yes`);
   });
 }

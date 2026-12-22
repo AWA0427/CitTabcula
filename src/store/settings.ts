@@ -57,7 +57,7 @@ export const useSettingsStore = create<SettingsState>()(
       resetAppearance: () => set({ ...APPEARANCE_DEFAULTS }),
     }),
     {
-      name: 'evidenceflow-settings',
+      name: 'cittabcula-settings',
       version: 4,
       migrate: (persisted) => {
         const state = persisted as Partial<SettingsState>;
