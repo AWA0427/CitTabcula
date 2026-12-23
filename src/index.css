@@ -772,6 +772,18 @@ h3,
   padding-left: 2.65rem;
 }
 
+.input.pl-8 {
+  padding-left: 2rem;
+}
+
+.input.pl-7 {
+  padding-left: 1.75rem;
+}
+
+.input.pr-9 {
+  padding-right: 2.25rem;
+}
+
 .textarea {
   resize: vertical;
   line-height: 1.7;
