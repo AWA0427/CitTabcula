@@ -306,7 +306,6 @@ export function ChatDock({ analysis, onCitation }: ChatDockProps) {
           </span>
           <div>
             <p className="text-[11px] font-bold">追问证据</p>
-            <p className="text-[9px] text-[var(--muted)]">回答只来自当前看板与基准库</p>
           </div>
         </div>
         <div className="flex items-center gap-0.5">
@@ -348,9 +347,6 @@ export function ChatDock({ analysis, onCitation }: ChatDockProps) {
                 <Sparkles className="h-3.5 w-3.5" />
                 <span className="text-[10px] font-bold">可以问这些</span>
               </div>
-              <p className="mt-1.5 text-[10px] leading-5 text-[var(--muted)]">
-                问数字、风险、行业基准或下一步涉及数字时，回答会带引用
-              </p>
             </div>
             <div className="space-y-1.5">
               {SUGGESTIONS.map((suggestion) => {
@@ -507,7 +503,6 @@ export function ChatDock({ analysis, onCitation }: ChatDockProps) {
             {streaming ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ArrowUp className="h-3.5 w-3.5" />}
           </button>
         </div>
-        <p className="mt-1 text-center text-[8px] text-[var(--muted-2)]">Enter 发送 · Shift + Enter 换行 · 回答不一定构成经营建议</p>
       </div>
     </aside>
   );

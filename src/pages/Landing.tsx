@@ -146,9 +146,6 @@ export function Landing() {
                 <br />
                 <span className="text-[var(--accent)]">每条挂上原文出处</span>
               </h1>
-              <p className="mt-5 max-w-lg text-[15px] leading-7 text-[var(--muted)] hero-rise" style={{ animationDelay: '160ms' }}>
-                哪句找不到根据，流程里直接拦下来。会议纪要、复盘或 CSV，都能丢进来。
-              </p>
               <div className="mt-6 flex flex-wrap items-center gap-3 hero-rise" style={{ animationDelay: '240ms' }}>
                 <button type="button" className="btn btn-primary btn-lg" onClick={() => navigate('/app')}>
                   进入工作台 <ArrowRight className="h-4 w-4" />
@@ -161,7 +158,6 @@ export function Landing() {
               <div className="mt-8 max-w-xl hero-rise" style={{ animationDelay: '320ms' }}>
                 <div className="flex items-center gap-2">
                   <span className="label">8 步流水线</span>
-                  <span className="text-[12px] text-[var(--muted-2)]">状态通过 SSE 实时往页面推</span>
                 </div>
                 <div className="mt-2 grid grid-cols-4 gap-1.5 sm:grid-cols-8" aria-hidden="true">
                   {PIPELINE.map((step, index) => {
@@ -211,21 +207,17 @@ export function Landing() {
               <div>
                 <div className="kicker">技术说明</div>
                 <h2 className="display-md mt-3 font-serif">先看证据，再信结论</h2>
-                <p className="mt-3 max-w-md text-[15px] leading-7 text-[var(--muted)]">
-                  材料进来后，系统先找数字和原文，再算公式、查基准；没有证据的结论不会进摘要。
-                </p>
               </div>
               <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--line)] sm:grid-cols-4">
                 {[
-                  { value: '27', label: '示例主张', note: '每条带原文' },
-                  { value: '96.3%', label: '引用覆盖', note: '26 条通过' },
-                  { value: '1', label: '被拦截', note: '同比缺基期' },
-                  { value: '8', label: '处理步骤', note: '全程可看' },
+                  { value: '27', label: '示例主张' },
+                  { value: '96.3%', label: '引用覆盖' },
+                  { value: '1', label: '被拦截' },
+                  { value: '8', label: '处理步骤' },
                 ].map((item) => (
                   <div key={item.label} className="bg-[var(--surface)] px-4 py-4">
                     <dd className="mono text-[22px] font-semibold text-[var(--ink)]">{item.value}</dd>
                     <dt className="mt-1.5 text-[13px] font-semibold text-[var(--ink)]">{item.label}</dt>
-                    <p className="mt-0.5 text-[12px] text-[var(--muted-2)]">{item.note}</p>
                   </div>
                 ))}
               </dl>
@@ -233,9 +225,9 @@ export function Landing() {
 
             <ol className="mt-10 grid gap-4 md:grid-cols-3">
             {[
-              { icon: FileUp, step: '01', title: '放材料', body: '粘贴文本，或上传 .txt / .md / .csv；也可以直接选一个示例' },
-              { icon: ScanSearch, step: '02', title: '看结论', body: '看板给出 KPI、图表、问题和待办，每个数字都能点开' },
-              { icon: MousePointerClick, step: '03', title: '点数字', body: '点开后看到原文、公式和状态；没证据的结论会被标出来' },
+              { icon: FileUp, step: '01', title: '放材料' },
+              { icon: ScanSearch, step: '02', title: '看结论' },
+              { icon: MousePointerClick, step: '03', title: '点数字' },
             ].map((item, index) => {
               const Icon = item.icon;
               return (
@@ -250,7 +242,6 @@ export function Landing() {
                     <Icon className="h-4 w-4 text-[var(--accent)]" />
                   </div>
                   <h3 className="mt-4 text-[18px] font-bold">{item.title}</h3>
-                  <p className="mt-2 text-[15px] leading-7 text-[var(--muted)]">{item.body}</p>
                 </li>
               );
             })}
@@ -263,9 +254,6 @@ export function Landing() {
             <div>
               <div className="kicker">开始</div>
               <h2 className="display-md mt-3 font-serif">拿你自己的材料，试一次。</h2>
-              <p className="mt-3 max-w-xl text-[15px] leading-7 text-[var(--muted)]">
-                不用登录也能先看三个示例；登录后可以保存自己的分析历史。
-              </p>
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" className="btn btn-primary btn-lg" onClick={() => navigate('/app')}>
@@ -393,7 +381,6 @@ function EvidencePreview({ step }: { step: number }) {
               <span className="mono text-[11px] text-[var(--muted)]">1,840 ÷ 1,600</span>
               <span className="mono text-[13px] font-semibold text-[var(--verified)]">= 115.0%</span>
             </div>
-            <p className="mt-3 text-[11px] leading-5 text-[var(--muted)]">公式由本地计算器复算，不是模型心算；分母和基期都留在原文里</p>
           </div>
         </div>
       )}

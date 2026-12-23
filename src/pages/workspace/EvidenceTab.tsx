@@ -52,10 +52,10 @@ export function EvidenceTab({
   return (
     <div className="fade-in">
       <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <EvidenceStat label="全部主张" value={counts.all} note="每条都必须可追溯" />
-        <EvidenceStat label="已核验" value={counts.verified} note="可进入摘要与图表" tone="verified" />
-        <EvidenceStat label="待核实" value={counts.partial} note="缺基期 / 分母 / 公式" tone="warning" />
-        <EvidenceStat label="无依据" value={counts.unsupported} note="已从发布链路拦截" tone="danger" />
+        <EvidenceStat label="全部主张" value={counts.all} />
+        <EvidenceStat label="已核验" value={counts.verified} tone="verified" />
+        <EvidenceStat label="待核实" value={counts.partial} tone="warning" />
+        <EvidenceStat label="无依据" value={counts.unsupported} tone="danger" />
       </div>
 
       <div className="panel overflow-hidden">
@@ -152,8 +152,7 @@ export function EvidenceTab({
             </tbody>
           </table>
         </div>
-        <footer className="flex items-center justify-between border-t border-[var(--line)] px-4 py-2.5 text-[9px] text-[var(--muted)]">
-          <span>点击任意一行打开证据抽屉；被拦截的主张不会进入高管摘要</span>
+        <footer className="flex items-center justify-end border-t border-[var(--line)] px-4 py-2.5 text-[9px] text-[var(--muted)]">
           <span className="mono">{claims.length} / {counts.all}</span>
         </footer>
       </div>
@@ -161,7 +160,7 @@ export function EvidenceTab({
   );
 }
 
-function EvidenceStat({ label, value, note, tone }: { label: string; value: number; note: string; tone?: 'verified' | 'warning' | 'danger' }) {
+function EvidenceStat({ label, value, tone }: { label: string; value: number; tone?: 'verified' | 'warning' | 'danger' }) {
   return (
     <div className="panel p-3.5">
       <p className="metric-label">{label}</p>
@@ -171,7 +170,6 @@ function EvidenceStat({ label, value, note, tone }: { label: string; value: numb
       >
         {value}
       </p>
-      <p className="mt-1 text-[9px] text-[var(--muted)]">{note}</p>
     </div>
   );
 }

@@ -131,19 +131,16 @@ export function EvidenceDrawer({
       label: '引用',
       state: anchor ? '通过' : evidence ? '待补' : '缺失',
       chip: anchor ? 'chip-verified' : 'chip-warning',
-      note: anchor ? '引文可在原文中逐字定位' : evidence ? '引文未能逐字定位，暂按整段引用' : '没有关联证据',
     },
     {
       label: '公式',
       state: claim.formula ? '通过' : '不适用',
       chip: claim.formula ? 'chip-verified' : '',
-      note: claim.formula ? '由确定性计算器复算，不经模型自由生成' : '原文直接引用，无需复算',
     },
     {
       label: '口径',
       state: claim.status === 'verified' ? '通过' : claim.status === 'partial' ? '待补' : '未通过',
       chip: claim.status === 'verified' ? 'chip-verified' : claim.status === 'partial' ? 'chip-warning' : 'chip-danger',
-      note: claim.status === 'verified' ? '未发现基期、分母或因果问题' : claim.criticNote ?? '需要补充基期、分母或原文凭证',
     },
   ];
 
@@ -233,14 +230,10 @@ export function EvidenceDrawer({
             {claim.formula ? (
               <div className="panel-2 p-4">
                 <pre className="mono whitespace-pre-wrap text-[12px] leading-6 text-[var(--ink-soft)]">{claim.formula}</pre>
-                <div className="mt-3 flex items-center gap-2 border-t border-[var(--line)] pt-3 text-[10px] text-[var(--muted)]">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[var(--verified)]" />
-                  由确定性计算器复算，不经过大模型自由生成
-                </div>
               </div>
             ) : (
               <div className="border border-dashed border-[var(--line-strong)] p-4 text-[13px] leading-relaxed text-[var(--muted)]">
-                该主张为原文直接引用，没有经过二次计算；系统已比对引文与数值是否一致
+                原文引用
               </div>
             )}
           </section>
@@ -260,17 +253,11 @@ export function EvidenceDrawer({
                 }}
               />
             </div>
-            <p className="mt-2 text-[13px] leading-relaxed text-[var(--muted)]">
-              {claim.status === 'verified'
-                ? '引文与数值通过确定性校验；公式类主张同时通过复算'
-                : claim.criticNote ?? '该主张需要补充原始凭证后再发布'}
-            </p>
             <div className="mt-3 space-y-1.5">
               {trustFactors.map((factor) => (
-                <div key={factor.label} className="flex items-start gap-2 border border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-2">
+                <div key={factor.label} className="flex items-center gap-2 border border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-2">
                   <span className="w-10 shrink-0 text-[12px] font-bold text-[var(--ink-soft)]">{factor.label}</span>
                   <span className={cn('chip shrink-0', factor.chip)}>{factor.state}</span>
-                  <span className="text-[12px] leading-5 text-[var(--muted)]">{factor.note}</span>
                 </div>
               ))}
             </div>
@@ -321,11 +308,6 @@ export function EvidenceDrawer({
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--verified)]" />
               <div>
                 <p className="text-[11px] font-bold">发布闸门</p>
-                <p className="mt-1 text-[10px] leading-relaxed text-[var(--muted)]">
-                  {claim.status === 'verified'
-                    ? '该数字可以进入高管摘要、图表和导出报告'
-                    : '该数字已被排除出高管摘要；导出报告时会保留「待核实」标记，避免误用'}
-                </p>
               </div>
             </div>
           </section>
@@ -358,9 +340,7 @@ export function EvidenceDrawer({
                 {claimIndex + 1} / {analysis.claims.length}
               </span>
             </div>
-          ) : (
-            <span className="text-[12px] text-[var(--muted-2)]">证据可追溯到原文</span>
-          )}
+          ) : null}
           {onOpenSource && (
             <button type="button" className="btn btn-ghost btn-sm" onClick={onOpenSource}>
               <ArrowUpRight className="h-3 w-3" /> 在原文中定位

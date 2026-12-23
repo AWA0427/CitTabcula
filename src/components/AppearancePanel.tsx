@@ -18,9 +18,9 @@ export function AppearancePanel() {
       settings.customSurface.toLowerCase() === preset.surface.toLowerCase(),
   );
 
-  const modeOptions: Array<{ value: ThemeMode; label: string; note: string; bg: string; surface: string; ink: string; line: string }> = [
-    { value: 'light', label: '浅色', note: '暖纸底 · 墨绿主色', bg: '#f8f5ec', surface: '#fffdf8', ink: '#1c2a22', line: '#e0d9c8' },
-    { value: 'dark', label: '深色', note: '夜间读稿', bg: '#12170f', surface: '#1b2218', ink: '#e8ece4', line: '#2a332a' },
+  const modeOptions: Array<{ value: ThemeMode; label: string; bg: string; surface: string; ink: string; line: string }> = [
+    { value: 'light', label: '浅色', bg: '#f8f5ec', surface: '#fffdf8', ink: '#1c2a22', line: '#e0d9c8' },
+    { value: 'dark', label: '深色', bg: '#12170f', surface: '#1b2218', ink: '#e8ece4', line: '#2a332a' },
   ];
 
   const changeMode = (mode: ThemeMode) => {
@@ -88,7 +88,6 @@ export function AppearancePanel() {
                       <ThemeSwatch bg={option.bg} surface={option.surface} ink={option.ink} line={option.line} />
                       <span className="min-w-0">
                         <span className="block text-[15px] font-bold text-[var(--ink)]">{option.label}</span>
-                        <span className="mt-0.5 block text-[12px] text-[var(--muted)]">{option.note}</span>
                       </span>
                       {active && <Check className="ml-auto h-4 w-4 shrink-0 text-[var(--accent)]" />}
                     </button>
@@ -120,7 +119,6 @@ export function AppearancePanel() {
                       <ThemeSwatch bg={preset.bg} surface={preset.surface} ink={preset.ink} line={preset.line} />
                       <span className="min-w-0">
                         <span className="block truncate text-[13px] font-bold text-[var(--ink)]">{preset.label}</span>
-                        <span className="mt-0.5 block truncate text-[12px] text-[var(--muted)]">{preset.description}</span>
                       </span>
                       {active && <Check className="ml-auto h-4 w-4 shrink-0 text-[var(--accent)]" />}
                     </button>
@@ -146,7 +144,6 @@ export function AppearancePanel() {
                   />
                   <span className="min-w-0">
                     <span className="block text-[13px] font-bold text-[var(--ink)]">自定义底色</span>
-                    <span className="mt-0.5 block truncate text-[12px] text-[var(--muted)]">自己调背景和卡面</span>
                   </span>
                   {settings.mode === 'custom' && <Check className="ml-auto h-4 w-4 shrink-0 text-[var(--accent)]" />}
                 </button>
@@ -177,7 +174,6 @@ export function AppearancePanel() {
               />
               <div className="mt-1 flex justify-between text-[12px] text-[var(--muted-2)]">
                 <span>90%</span>
-                <span>影响全站文字大小</span>
                 <span>180%</span>
               </div>
             </div>
@@ -248,7 +244,6 @@ export function AppearancePanel() {
                 <div className="mt-1.5 h-2 w-full rounded-full" style={{ backgroundColor: settings.accent }} />
               </div>
             </div>
-            <p className="text-[12px] leading-5 text-[var(--muted-2)]">配置已自动保存到 localStorage</p>
           </div>
         </section>
       </aside>

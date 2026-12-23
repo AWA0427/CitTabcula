@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, CheckCircle2, Clipboard, Filter, Fingerprint, ShieldCheck, XCircle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clipboard, Filter, ShieldCheck, XCircle } from 'lucide-react';
 import type { AnalysisResult } from '@shared/types';
 import { StatusBadge } from '../../components/StatusBadge';
 import { cn } from '../../lib/format';
@@ -7,13 +7,13 @@ import { SafetyCard } from './SafetyCard';
 
 /** 质疑规则库：type 与后端枚举对齐，便于按"本次是否触发"过滤 */
 const RULES = [
-  { type: 'target_as_actual', title: '目标当结果', body: '“计划清仓 60%”不能写成“已清仓 60%”' },
-  { type: 'unsupported', title: '引用缺失', body: '找不到连续原文，就不允许进入高管摘要' },
-  { type: 'denominator', title: '分母不清', body: '退货率、转化率的分母是订单、用户还是 GMV？' },
-  { type: 'causal', title: '因果过度', body: '渠道 ROI 高不等于该渠道带来了增量' },
-  { type: 'overclaim', title: '结论夸大', body: '把局部数据说成整体趋势，结论就不可用' },
-  { type: 'outdated', title: '数据过期', body: '引用历史区间时，必须标注时间范围' },
-  { type: 'benchmark', title: '缺基期', body: '只有同比百分比、没有去年同期绝对值，无法交叉验证' },
+  { type: 'target_as_actual', title: '目标当结果' },
+  { type: 'unsupported', title: '引用缺失' },
+  { type: 'denominator', title: '分母不清' },
+  { type: 'causal', title: '因果过度' },
+  { type: 'overclaim', title: '结论夸大' },
+  { type: 'outdated', title: '数据过期' },
+  { type: 'benchmark', title: '缺基期' },
 ];
 
 /**
@@ -110,9 +110,6 @@ export function CriticTab({ analysis, onEvidence }: { analysis: AnalysisResult; 
                   <span className="stamp">先假设它是错的</span>
                 </div>
                 <h2 className="mt-2 font-serif text-xl font-bold">先假设结论是错的</h2>
-                <p className="mt-1 text-[15px] leading-7 text-[var(--muted)]">
-                  我不负责把报告写漂亮，只负责找它哪里不能信：缺基期、分母不清、把目标当结果、因果过度。
-                </p>
               </div>
             </div>
             <button type="button" className="btn btn-ghost btn-sm" onClick={copyIssues}>
@@ -153,7 +150,6 @@ export function CriticTab({ analysis, onEvidence }: { analysis: AnalysisResult; 
                   {label}
                 </button>
               ))}
-              <span className="ml-auto text-[12px] text-[var(--muted-2)]">按风险等级排序，同级按置信度</span>
             </div>
           )}
 
@@ -163,7 +159,6 @@ export function CriticTab({ analysis, onEvidence }: { analysis: AnalysisResult; 
                 <CheckCircle2 className="h-5 w-5 text-[var(--verified)]" />
                 <div>
                   <p className="text-[13px] font-bold text-[var(--verified)]">质疑官未发现需要标注的问题</p>
-                  <p className="mt-0.5 text-[12px] text-[var(--muted)]">所有数值都通过了引文与公式校验；仍建议人工复核业务口径</p>
                 </div>
               </div>
             ) : (
@@ -292,7 +287,6 @@ export function CriticTab({ analysis, onEvidence }: { analysis: AnalysisResult; 
             {triggeredRules.map((rule) => (
               <div key={rule.type} className="redline-note">
                 <p className="text-[13px] font-bold text-[var(--seal-ink)]">{rule.title}</p>
-                <p className="mt-1 text-[13px] leading-6 text-[var(--muted)]">{rule.body}</p>
               </div>
             ))}
             {triggeredRules.length === 0 && (
@@ -309,7 +303,6 @@ export function CriticTab({ analysis, onEvidence }: { analysis: AnalysisResult; 
                 {idleRules.map((rule) => (
                   <div key={rule.type} className="border border-[var(--line)] bg-[var(--surface-2)] p-3">
                     <p className="text-[13px] font-bold text-[var(--ink)]">{rule.title}</p>
-                    <p className="mt-1 text-[12px] leading-5 text-[var(--muted)]">{rule.body}</p>
                   </div>
                 ))}
               </div>
@@ -340,20 +333,7 @@ export function CriticTab({ analysis, onEvidence }: { analysis: AnalysisResult; 
               </div>
             ))}
           </div>
-        </section>
-        <section className="panel p-4">
-          <div className="flex items-center gap-2">
-            <Fingerprint className="h-4 w-4 text-[var(--accent)]" />
-            <h3 className="text-[11px] font-bold">可复现性说明</h3>
-          </div>
-          <ul className="mt-3 space-y-2 text-[9px] leading-5 text-[var(--muted)]">
-            <li>· 数值校验不依赖模型采样，同一输入在同一材料上可复现</li>
-            <li>· 公式通过受限四则运算求值，不使用 eval</li>
-            <li>· 检索为 BM25，可解释；引用与生成分离</li>
-            <li>· 模型失败时降级到本地启发式，不伪造分析结果</li>
-          </ul>
-        </section>
-      </aside>
+        </section>      </aside>
     </div>
   );
 }

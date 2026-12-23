@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ArrowRight, FileText, Loader2, LockKeyhole, UploadCloud, X } from 'lucide-react';
+import { ArrowRight, FileText, Loader2, UploadCloud, X } from 'lucide-react';
 import type { SourceKind } from '@shared/types';
 import { readTextFile } from '../lib/api';
 
@@ -52,7 +52,6 @@ export function UploadPanel({ onSubmit, loading = false }: UploadPanelProps) {
           </span>
           <div>
             <h2 className="font-serif text-[15px] font-bold">放入你的材料</h2>
-            <p className="text-[12px] text-[var(--muted)]">会议纪要 / 经营复盘 / CSV 数据 · 至少 8 个字符</p>
           </div>
         </div>
         <span className="folio">№ 01 · TXT / MD / CSV</span>
@@ -115,7 +114,6 @@ export function UploadPanel({ onSubmit, loading = false }: UploadPanelProps) {
               </span>
               <div>
                 <p className="text-[13px] font-semibold text-[var(--ink)]">拖入文件，或从本地选择</p>
-                <p className="mt-0.5 text-[12px] text-[var(--muted)]">最大 2MB；文件内容只在本次分析中使用</p>
               </div>
             </div>
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => inputRef.current?.click()}>
@@ -152,12 +150,9 @@ export function UploadPanel({ onSubmit, loading = false }: UploadPanelProps) {
             className="textarea min-h-[180px] font-mono text-[13px]"
             value={text}
             onChange={(event) => setText(event.target.value)}
-            placeholder="粘贴会议纪要、经营复盘或渠道数据&#10;&#10;最好写清楚：指标名、数值、时间范围、目标值"
+            placeholder="粘贴会议纪要、经营复盘或渠道数据"
           />
           <div className="mt-1.5 flex items-center justify-between text-[12px] text-[var(--muted-2)]">
-            <span className="inline-flex items-center gap-1">
-              <LockKeyhole className="h-3 w-3" /> 不会把材料写入公开仓库；本地历史可一键清除
-            </span>
             <span className="mono">{text.length.toLocaleString('zh-CN')} 字</span>
           </div>
         </div>
@@ -165,9 +160,6 @@ export function UploadPanel({ onSubmit, loading = false }: UploadPanelProps) {
         {error && <p className="rounded-lg border border-[var(--danger)] bg-[var(--danger-soft)] px-3 py-2 text-[13px] text-[var(--danger)]">{error}</p>}
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-3">
-          <p className="max-w-[420px] text-[12px] leading-5 text-[var(--muted)]">
-            没 Key 时用本地规则，只抽带数字的句子；有 Key 时模型负责抽取和综合，数字仍由本地校验器复核
-          </p>
           <button
             type="button"
             className="btn btn-primary btn-lg"

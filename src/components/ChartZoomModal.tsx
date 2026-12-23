@@ -52,7 +52,6 @@ export function ChartZoomModal({
           <ChartRenderer chart={chart} onEvidence={onEvidence} />
         </div>
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] px-5 py-2.5 text-[10px] text-[var(--muted)]">
-          <span>点击柱子查看对应证据 · 导出文件保存到 E:\\bei\\exports</span>
           <span className="flex flex-wrap items-center gap-2">
             <button
               type="button"

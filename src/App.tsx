@@ -92,7 +92,6 @@ function NotFound() {
       <div className="max-w-md text-center">
         <p className="mono text-[10px] tracking-[0.2em] text-[var(--muted)]">404 / 页面不存在</p>
         <h1 className="display-md mt-3">这条证据链不存在</h1>
-        <p className="mt-3 text-[12px] leading-6 text-[var(--muted)]">链接可能已过期，或者你访问了一个还没有被创建的分析</p>
         <a href="/app" className="btn btn-primary mt-5">
           回到工作台
         </a>

@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { Download } from 'lucide-react';
 import type { AnalysisResult } from '@shared/types';
-import { cn, percent } from '../lib/format';
+import { percent } from '../lib/format';
 import { exportEvidenceChainPng } from '../lib/exportPng';
 import { showToast } from '../lib/toast';
 
@@ -50,7 +50,7 @@ export function EvidenceChainMap({ analysis, onSelectClaim }: EvidenceChainMapPr
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-[12px] text-[var(--muted-2)]">
-            {verified} 条进入摘要，{blocked} 条被拦截{partial > 0 ? `，${partial} 条待核实` : ''} · 点任意圆点看原文
+            {verified} 条进入摘要，{blocked} 条被拦截{partial > 0 ? `，${partial} 条待核实` : ''}
           </p>
           <button
             type="button"
@@ -169,9 +169,6 @@ export function EvidenceChainMap({ analysis, onSelectClaim }: EvidenceChainMapPr
             style={{ backgroundImage: 'repeating-linear-gradient(45deg, var(--seal) 0 1.5px, transparent 1.5px 4px)' }}
           />
           被拦截（斜纹）
-        </span>
-        <span className={cn('ml-auto', blocked > 0 ? 'text-[var(--seal-ink)]' : 'text-[var(--muted-2)]')}>
-          {blocked > 0 ? '红线 = 不进入摘要、不进入导出' : '本次没有主张被拦截'}
         </span>
       </div>
     </section>

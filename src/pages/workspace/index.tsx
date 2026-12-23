@@ -93,13 +93,6 @@ export function WorkspaceV2() {
           <div>
             <div className="kicker">开始分析</div>
             <h1 className="display-md mt-3 font-serif">把材料放进来，开始查证据</h1>
-            <p className="mt-2 max-w-xl text-[15px] leading-7 text-[var(--muted)]">
-              支持粘贴文本、上传 .txt / .md / .csv；没有 API Key 也能先看示例。
-            </p>
-          </div>
-          <div className="flex items-center gap-2 text-[12px] text-[var(--muted)]">
-            <span className="status-dot text-[var(--verified)]" />
-            无 Key 自动降级 · 示例可离线
           </div>
         </div>
 
@@ -134,7 +127,6 @@ export function WorkspaceV2() {
                 </div>
                 <span className="folio">№ 02</span>
               </div>
-              <p className="mt-2 text-[13px] leading-6 text-[var(--muted)]">数字、公式和拦截记录都能查</p>
               <button
                 type="button"
                 onClick={() => void runDemo('consumer-q3')}
@@ -143,7 +135,6 @@ export function WorkspaceV2() {
                 <span>
                   <span className="mono block text-[12px] text-[var(--accent)]">01 / 示例</span>
                   <span className="mt-0.5 block text-[15px] font-bold">澄野生活 Q3 经营复盘</span>
-                  <span className="mt-0.5 block text-[12px] text-[var(--muted)]">消费零售 · 全渠道 · 1 条拦截</span>
                 </span>
                 <ArrowRight className="h-4 w-4 shrink-0 text-[var(--accent)]" />
               </button>
@@ -161,7 +152,6 @@ export function WorkspaceV2() {
             </div>
             <div className="panel p-4">
               <p className="text-[13px] font-bold">没有数据残留</p>
-              <p className="mt-1 text-[12px] leading-6 text-[var(--muted)]">示例只有点击后才载入；清空后不会自动恢复</p>
               <button type="button" className="btn btn-ghost btn-sm mt-3" onClick={() => { try { localStorage.removeItem('cittabcula-analysis'); } catch { /* ignore */ } reset(); }}>
                 清空本地记录
               </button>

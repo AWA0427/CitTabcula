@@ -22,9 +22,9 @@ import { CLIENT_KEY_CHANGED_EVENT, fetchConfig, getClientKey } from '../lib/api'
 import { cn, relativeTime } from '../lib/format';
 
 const NAV = [
-  { to: '/app?new=1', label: '工作台', icon: FileSearch, hint: '上传材料 / 查看证据' },
-  { to: '/settings', label: '设置', icon: Settings, hint: '外观 / API / 隐私' },
-  { to: '/about', label: '关于', icon: Info, hint: '为什么做 / 怎么工作' },
+  { to: '/app?new=1', label: '工作台', icon: FileSearch },
+  { to: '/settings', label: '设置', icon: Settings },
+  { to: '/about', label: '关于', icon: Info },
 ];
 
 const DAY = 86_400_000;
@@ -46,16 +46,7 @@ function ModelModeBadge() {
   const realModel = hasClientKey || serverReady;
 
   return (
-    <span
-      className={cn('chip', realModel ? 'chip-verified' : 'chip-warning')}
-      title={
-        hasClientKey
-          ? '当前会话 Key 已配置，使用真实模型'
-          : serverReady
-            ? '服务端已配置 Key，使用真实模型'
-            : '本地启发式模式，未调用模型'
-      }
-    >
+    <span className={cn('chip', realModel ? 'chip-verified' : 'chip-warning')}>
       <span className="status-dot" /> {realModel ? '真实模型' : '本地模式'}
     </span>
   );
@@ -169,7 +160,6 @@ export function AppShell() {
                 to={item.to}
                 onClick={() => setMenuOpen(false)}
                 className={({ isActive }) => cn('nav-item', isActive && 'active')}
-                title={sidebarCollapsed ? `${item.label} · ${item.hint}` : undefined}
               >
                 <Icon className="nav-icon h-4 w-4" />
                 <span className="rail-hide flex-1">{item.label}</span>
@@ -191,7 +181,6 @@ export function AppShell() {
           {history.length === 0 ? (
             <div className="mt-2 rounded-xl border border-dashed border-[var(--line-strong)] px-3 py-4 text-center">
               <span className="seal mx-auto" aria-hidden="true">证</span>
-              <p className="mt-2 text-[12px] leading-relaxed text-[var(--muted-2)]">还没有底稿。载入一个示例，或上传你的会议纪要。</p>
               <button
                 type="button"
                 className="btn btn-ghost btn-sm mt-3"

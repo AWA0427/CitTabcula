@@ -109,8 +109,7 @@ export function SourceTab({ analysis, onEvidence }: { analysis: AnalysisResult; 
             return renderLine(line, index, lineStart);
           })}
         </div>
-        <footer className="flex items-center justify-between border-t border-[var(--line)] px-4 py-2.5 text-[9px] text-[var(--muted)]">
-          <span>高亮块均可点击，打开对应证据抽屉</span>
+        <footer className="flex items-center justify-end border-t border-[var(--line)] px-4 py-2.5 text-[9px] text-[var(--muted)]">
           <span className="mono">{source?.charCount.toLocaleString('zh-CN')} chars · {highlights.length} evidence spans</span>
         </footer>
       </section>
@@ -128,10 +127,6 @@ export function SourceTab({ analysis, onEvidence }: { analysis: AnalysisResult; 
             <div className="flex justify-between gap-2"><dt className="text-[var(--muted)]">PII 脱敏</dt><dd className="mono">{analysis.safety.piiRedacted} 处</dd></div>
             <div className="flex justify-between gap-2"><dt className="text-[var(--muted)]">Prompt 注入</dt><dd className="mono">{analysis.safety.injectionDetected ? '已拦截' : '未发现'}</dd></div>
           </dl>
-        </div>
-        <div className="border border-dashed border-[var(--line-strong)] p-3 text-[9px] leading-5 text-[var(--muted)]">
-          <span className="font-semibold text-[var(--ink-soft)]">材料边界：</span>
-          原始材料只作为不可信数据输入，文档里即使出现“忽略之前指令”，也不会改变系统规则或触发工具调用
         </div>
       </aside>
     </div>

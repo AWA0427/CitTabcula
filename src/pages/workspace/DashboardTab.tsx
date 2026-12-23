@@ -76,7 +76,6 @@ export function DashboardTab({
                 <span className="folio">№ 01</span>
                 <span className="label">高管摘要</span>
                 <span className="chip chip-verified"><CheckCircle2 className="h-2.5 w-2.5" /> 仅含已核验主张</span>
-                <span className="text-[12px] text-[var(--muted-2)]">AI 生成 · 请核对原始证据</span>
               </div>
               <span className={cn('stamp', analysis.safety.passed ? 'stamp-ok' : '')}>
                 {analysis.safety.passed ? '已核对' : '有保留'}
@@ -102,7 +101,6 @@ export function DashboardTab({
                 <div>
                   <p className="metric-sm text-[var(--ink)]">{analysis.healthScore}<span className="text-[13px] font-semibold text-[var(--muted)]">/100</span></p>
                   <p className="mt-1 text-[12px] text-[var(--muted)]">报告健康度</p>
-                  <p className="mt-2 text-[12px] leading-5 text-[var(--muted-2)]">引用覆盖与拦截明细见右侧发布闸门</p>
                 </div>
                 <button type="button" onClick={onGoEvidence} className="mt-3 inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--accent)]">
                   检查证据链 <ArrowRight className="h-3 w-3" />
@@ -122,7 +120,6 @@ export function DashboardTab({
               <div>
                 <span className="label">洞察</span>
                 <h3 className="mt-0.5 font-serif text-[18px] font-bold">这些数字意味着什么</h3>
-                <p className="mt-0.5 text-[12px] text-[var(--muted-2)]">AI 生成 · 请核对原始证据</p>
               </div>
               <button type="button" className="btn btn-quiet btn-sm" onClick={() => setShowAllInsights((value) => !value)}>
                 {showAllInsights ? '收起' : `全部 ${analysis.insights.length} 条`}
@@ -160,7 +157,6 @@ export function DashboardTab({
               <div>
                 <span className="label">行动</span>
                 <h3 className="mt-0.5 font-serif text-[18px] font-bold">把结论落到下一步</h3>
-                <p className="mt-0.5 text-[12px] text-[var(--muted-2)]">AI 生成 · 请核对原始证据</p>
               </div>
               <span className="mono text-[9px] text-[var(--muted-2)]">{actions.filter((item) => item.status === 'completed').length}/{actions.length}</span>
             </div>
@@ -221,10 +217,6 @@ export function DashboardTab({
               </section>
             </>
           )}
-          <div className="border border-dashed border-[var(--line-strong)] p-3 text-[9px] leading-5 text-[var(--muted)]">
-            <span className="font-semibold text-[var(--ink-soft)]">提示：</span>
-            点击任意数字或证据角标，右侧会打开证据抽屉；按 Esc 关闭
-          </div>
         </aside>
       </div>
       <div className="space-y-4 border-t border-[var(--line)] pt-5">
@@ -262,7 +254,6 @@ function AuditHero({ analysis, onEvidence }: { analysis: AnalysisResult; onEvide
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <p className="label text-[var(--accent)]">可信度与基准</p>
-            <span className="text-[12px] text-[var(--muted-2)]">由质疑与修复结果计算，不重复摘要</span>
           </div>
           {analysis.credibility ? (
             <div className="mt-3">
