@@ -3,6 +3,7 @@ name: CitTabcula Render KeepAlive
 # Render 免费实例闲置 15 分钟休眠；这里每 5 分钟请求一次 /api/health 保持唤醒。
 # 北京时间 07:00–24:00 = UTC 23:00 + 次日 0:00–15:59
 # （GitHub 定时任务在高峰期可能延迟，所以用 5 分钟间隔多试几次）
+# 到期守卫：UTC 2027-01-16T16:00:00Z（北京时间 2027-01-17 00:00）之后只空跑，不再发请求。
 
 on:
   schedule:
@@ -20,8 +21,25 @@ jobs:
     name: Keep Render awake
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      KEEPALIVE_END_UTC: '2027-01-16T16:00:00Z'   # = 2027-01-17 00:00 Asia/Shanghai
     steps:
+      - name: Check expiry (auto-idle after end date)
+        id: guard
+        run: |
+          set -eu
+          now="$(date -u +%s)"
+          end="$(date -u -d "$KEEPALIVE_END_UTC" +%s)"
+          if [ "$now" -ge "$end" ]; then
+            echo "Keepalive period ended at $KEEPALIVE_END_UTC (2027-01-17 00:00 Asia/Shanghai). Skipping ping; workflow is now idle."
+            echo "active=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Keepalive active: now=$(date -u +%FT%TZ), until=$KEEPALIVE_END_UTC"
+            echo "active=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Request /api/health
+        if: steps.guard.outputs.active == 'true'
         run: |
           set -u
           url="https://cittabcula-web.onrender.com/api/health"
