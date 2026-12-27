@@ -1,0 +1,34 @@
+name: CitTabcula Render KeepAlive
+
+# Render 免费实例闲置 15 分钟休眠；这里每 5 分钟请求一次 /api/health 保持唤醒。
+# 北京时间 07:00–24:00 = UTC 23:00 + 次日 0:00–15:59
+# （GitHub 定时任务在高峰期可能延迟，所以用 5 分钟间隔多试几次）
+
+on:
+  schedule:
+    - cron: '*/5 23,0-15 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: render-keepalive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    name: Keep Render awake
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Request /api/health
+        run: |
+          set -u
+          url="https://cittabcula-web.onrender.com/api/health"
+          code=$(curl -sS -L --max-time 60 --retry 2 --retry-delay 10 --retry-all-errors -o /tmp/health.json -w "%{http_code}" "$url" || true)
+          echo "HTTP $code"
+          cat /tmp/health.json 2>/dev/null || true
+          if [ "$code" != "200" ]; then
+            echo "Health check failed: HTTP $code"
+            exit 1
+          fi
